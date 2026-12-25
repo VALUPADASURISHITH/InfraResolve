@@ -237,6 +237,8 @@ class ComplaintIntegrationTest {
                 .andExpect(jsonPath("$.title").value("Ceiling fan not working"))
                 .andExpect(jsonPath("$.status").value("ASSIGNED"))
                 .andExpect(jsonPath("$.priority").value("MEDIUM"))
+                .andExpect(jsonPath("$.voteCount").value(0))
+                .andExpect(jsonPath("$.affectedUserCount").value(1))
                 .andExpect(jsonPath("$.departmentId").value(expectedDept.getId()))
                 .andExpect(jsonPath("$.departmentName").value(expectedDept.getName()))
                 .andExpect(jsonPath("$.firstResponseAt").doesNotExist())
