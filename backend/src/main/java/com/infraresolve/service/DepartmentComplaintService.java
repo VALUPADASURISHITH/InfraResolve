@@ -70,11 +70,23 @@ public class DepartmentComplaintService {
 
         verifyDepartmentAccess(complaint, official.getDepartment());
 
-        if (complaint.getStatus() != ComplaintStatus.ASSIGNED || complaint.getFirstResponseAt() != null) {
+        ComplaintStatus currentStatus = complaint.getStatus();
+        ComplaintStatus oldStatus;
+        String historyNote;
+        if (currentStatus == ComplaintStatus.ASSIGNED) {
+            if (complaint.getFirstResponseAt() != null) {
+                throw new ConflictException("Complaint cannot be acknowledged in its current state");
+            }
+            complaint.setFirstResponseAt(Instant.now());
+            oldStatus = ComplaintStatus.ASSIGNED;
+            historyNote = "Complaint acknowledged by department official.";
+        } else if (currentStatus == ComplaintStatus.REOPENED) {
+            oldStatus = ComplaintStatus.REOPENED;
+            historyNote = "Reopened complaint acknowledged by department official.";
+        } else {
             throw new ConflictException("Complaint cannot be acknowledged in its current state");
         }
 
-        complaint.setFirstResponseAt(Instant.now());
         complaint.setStatus(ComplaintStatus.IN_PROGRESS);
         Complaint saved = complaintRepository.saveAndFlush(complaint);
 
@@ -82,9 +94,9 @@ public class DepartmentComplaintService {
                 saved,
                 official,
                 ComplaintAction.ACKNOWLEDGED,
-                ComplaintStatus.ASSIGNED,
+                oldStatus,
                 ComplaintStatus.IN_PROGRESS,
-                "Complaint acknowledged by department official."
+                historyNote
         );
         complaintHistoryRepository.saveAndFlush(history);
 
@@ -174,6 +186,7 @@ public class DepartmentComplaintService {
                 ComplaintStatus.RESOLVED,
                 trimmedNote
         );
+        history.setEvidencePhotoPath(storedAfterPath);
         complaintHistoryRepository.saveAndFlush(history);
 
         return ComplaintResponse.from(saved, complaintVoteService.getVoteCount(saved.getId()));
