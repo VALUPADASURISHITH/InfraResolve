@@ -6,111 +6,53 @@ InfraResolve is a role-based infrastructure issue tracking and resolution platfo
 
 ---
 
-## Real-World Problem Being Solved
-
-In campuses and large organizations, infrastructure problems (such as broken classroom projectors, water leaks, electrical faults, or network outages) are often reported informally through emails, messages, or paper registers. This leads to:
-
-- Duplicate complaints for the same issue
-- Lack of visibility into which department is responsible
-- Delayed responses with no automatic escalation
-- No photographic proof of resolution or reporter confirmation
-
-InfraResolve provides a structured, transparent workflow from issue reporting to verified resolution.
-
----
-
 ## Current Development Phase & Implementation Status
 
-**Current Phase:** Phase 2 — Database Design and Persistence Layer
+**Current Phase:** Phase 3 — Authentication and Authorization
 
-### Implemented (Phase 1 & Phase 2)
-- Monorepo folder structure (`backend/`, `frontend/`, `docs/`)
-- Spring Boot 3.5.16 backend with Java 25 and Maven Wrapper (`mvnw` / `mvnw.cmd`)
-- Health check REST endpoint (`GET /api/health`) and `MockMvc` test
-- React 19 + Vite 8 frontend with landing page, connection check button, and Vite `/api` proxy
-- PostgreSQL 18 schema (`backend/src/main/resources/db/schema.sql`) with 6 core tables, constraints, and indexes
-- Idempotent reference data seed (`backend/src/main/resources/db/seed.sql`) for 5 departments and 10 categories
-- Java enums (`Role`, `ComplaintStatus`, `ComplaintPriority`, `ComplaintAction`)
-- JPA entities (`Department`, `User`, `Category`, `Complaint`, `ComplaintVote`, `ComplaintHistory`)
-- Spring Data JPA repositories with derived query methods
-- Hibernate schema validation (`spring.jpa.hibernate.ddl-auto=validate`)
-- Isolated PostgreSQL persistence integration tests (`infraresolve_test`)
+### Implemented (Phases 1–3)
+- **Phase 1:** Spring Boot 3.5.16 backend (Java 25, Maven Wrapper), React 19 + Vite 8 frontend with `/api` dev proxy, `GET /api/health`
+- **Phase 2:** PostgreSQL 18 schema (`schema.sql`), reference seed data (`seed.sql` for 5 departments and 10 categories), 4 enums, 6 JPA entities, 6 Spring Data JPA repositories, Hibernate `ddl-auto=validate`, isolated `infraresolve_test` persistence tests
+- **Phase 3:**
+  - Spring Security session-based authentication (`JSESSIONID` cookie, 30-minute timeout, in-memory sessions)
+  - BCrypt password hashing (strength 12) and `CustomUserDetailsService`
+  - CSRF protection (`GET /api/auth/csrf` returning `X-CSRF-TOKEN`)
+  - Auth APIs: `POST /api/auth/register` (`STUDENT`/`STAFF`), `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout`
+  - Admin APIs (`/api/admin/**` requiring `ROLE_ADMIN`): `GET /api/admin/users`, `POST /api/admin/users`, `PUT /api/admin/users/{id}/active`, `GET /api/admin/departments`
+  - Immediate session invalidation for deactivated accounts (`ActiveUserValidationFilter`)
+  - Explicit opt-in initial admin bootstrap (`AdminBootstrap`, disabled by default)
 
 ### Planned (Future Phases — Not Yet Implemented)
-1. Student/staff, department official, and admin authentication & authorization (Spring Security / JWT)
-2. Complaint reporting REST APIs with photo upload
-3. "Same Issue" voting business rules
-4. Automatic department assignment based on category
-5. Expected resolution date management
-6. Automatic escalation scheduler after 48 hours without response
-7. Resolution proof (after-photo) & reporter confirmation/reopening
-8. Complete complaint history APIs & frontend dashboards
+- Complaint reporting REST APIs & photo uploads
+- "Same Issue" voting business logic
+- Automatic department assignment & expected resolution dates
+- 48-hour automatic escalation scheduler
+- Resolution proof (after-photo) & reporter confirmation/reopening
+- Frontend login, registration, and role-based dashboards
 
 ---
 
-## Database Architecture & Tables
+## Authentication & Security Summary
 
-InfraResolve uses six core PostgreSQL tables (see [docs/database-design.md](docs/database-design.md) for full details and ER diagram):
-
-| Table | Purpose | Key Relationships |
-|---|---|---|
-| `departments` | Responsible maintenance/support departments | Referenced by `users`, `categories`, `complaints` |
-| `users` | Students, staff, department officials, admins | Optional FK `department_id -> departments.id` (required for `DEPARTMENT_OFFICIAL`) |
-| `categories` | Issue categories mapped to default departments | Required FK `department_id -> departments.id` |
-| `complaints` | Reported issues, status, priority, photo paths, timestamps | FKs to `users.id` (`reporter_id`), `categories.id`, `departments.id` |
-| `complaint_votes` | "Same Issue" duplicate-prevention votes | FKs to `complaints.id`, `users.id`; unique `(complaint_id, user_id)` |
-| `complaint_history` | Append-only timeline of complaint actions | FKs to `complaints.id`, nullable `users.id` (`actor_id` is `NULL` for system actions) |
-
-### Enums (`com.infraresolve.enums`)
-- **`Role`**: `STUDENT`, `STAFF`, `DEPARTMENT_OFFICIAL`, `ADMIN`
-- **`ComplaintStatus`**: `REPORTED`, `ASSIGNED`, `IN_PROGRESS`, `RESOLVED`, `CLOSED`, `REOPENED`
-- **`ComplaintPriority`**: `LOW`, `MEDIUM`, `HIGH`
-- **`ComplaintAction`**: `REPORTED`, `ASSIGNED`, `ACKNOWLEDGED`, `STATUS_CHANGED`, `EXPECTED_DATE_UPDATED`, `PRIORITY_CHANGED`, `ESCALATED`, `RESOLVED`, `CLOSED`, `REOPENED`
+- **Session-Based Auth:** Uses `HttpSessionSecurityContextRepository` and `JSESSIONID` (`HttpOnly`, `SameSite=Lax`, `Secure=${SESSION_COOKIE_SECURE:false}`). Restarting the backend invalidates in-memory sessions.
+- **CSRF Protection:** Enabled globally. State-changing requests (`POST`, `PUT`, `PATCH`, `DELETE`) must include the `X-CSRF-TOKEN` header obtained from `GET /api/auth/csrf` (and re-fetched after login/logout).
+- **Documentation:** See [docs/database-design.md](docs/database-design.md) and [docs/authentication-design.md](docs/authentication-design.md) for full details and Postman instructions.
 
 ---
 
-## Technology Stack
+## Initial Admin Bootstrap (Optional, Disabled by Default)
 
-- **Backend:** Java 25.0.1 LTS, Spring Boot 3.5.16 (Spring Web, Spring Data JPA, Hibernate ORM, Validation, DevTools)
-- **Build Tool:** Maven Wrapper (`mvnw.cmd` / `mvnw`, Apache Maven 3.10.2)
-- **Database:** PostgreSQL 18
-- **Frontend:** React 19 (JavaScript), Vite 8, CSS, Fetch API
-- **Version Control:** Git & GitHub
+`AdminBootstrap` is disabled by default (`ADMIN_BOOTSTRAP_ENABLED=false`). To create the first `ADMIN` account once:
 
----
-
-## Prerequisites
-
-- **Java JDK 25** (`JAVA_HOME` set to JDK 25 directory)
-- **Node.js 24+** and **npm 11+**
-- **PostgreSQL 18** (running on `localhost:5432`)
-- **Git**
+1. Set `ADMIN_BOOTSTRAP_ENABLED=true`, `ADMIN_NAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` in your terminal environment (never hardcode them in files).
+2. Start the backend once so the `ADMIN` account is created.
+3. Immediately unset the variables (`ADMIN_BOOTSTRAP_ENABLED=false`) before subsequent restarts.
 
 ---
 
-## PostgreSQL Setup (Schema, Seed & Test Database)
+## Environment Variables & Running Locally
 
-1. Ensure the `postgresql-x64-18` service is running on `localhost:5432`.
-2. Create the development and test databases (if not already present):
-   ```sql
-   CREATE DATABASE infraresolve;
-   CREATE DATABASE infraresolve_test;
-   ```
-3. Apply the schema once to **both** databases (`infraresolve` and `infraresolve_test`) using **pgAdmin 4** (Query Tool) or `psql`:
-   ```powershell
-   & "C:\Program Files\PostgreSQL\18\bin\psql.exe" -h localhost -p 5432 -U postgres -d infraresolve -f backend/src/main/resources/db/schema.sql
-   & "C:\Program Files\PostgreSQL\18\bin\psql.exe" -h localhost -p 5432 -U postgres -d infraresolve_test -f backend/src/main/resources/db/schema.sql
-   ```
-4. Load initial reference data (`5` departments, `10` categories) into `infraresolve` (and optionally `infraresolve_test`):
-   ```powershell
-   & "C:\Program Files\PostgreSQL\18\bin\psql.exe" -h localhost -p 5432 -U postgres -d infraresolve -f backend/src/main/resources/db/seed.sql
-   ```
-
----
-
-## Environment Variable Configuration
-
-Database credentials are never hardcoded. Set them securely in Windows PowerShell before running or testing the backend:
+Set PostgreSQL credentials securely in PowerShell:
 
 ```powershell
 $env:DB_USERNAME = "postgres"
@@ -118,42 +60,16 @@ $cred = Get-Credential -UserName $env:DB_USERNAME -Message "Enter PostgreSQL pas
 $env:DB_PASSWORD = $cred.GetNetworkCredential().Password
 ```
 
----
-
-## Running & Testing the Backend (Windows)
-
+### Backend & Tests (`infraresolve_test`)
 ```powershell
 cd backend
 .\mvnw.cmd test
 .\mvnw.cmd spring-boot:run
 ```
 
-The backend runs on `http://localhost:8080` and validates entity mappings against PostgreSQL on startup (`spring.jpa.hibernate.ddl-auto=validate`).
-
----
-
-## Running the Frontend
-
+### Frontend
 ```powershell
 cd frontend
 npm install
 npm run dev
-```
-
-The frontend runs on `http://localhost:5173` and proxies `/api/*` requests to `http://localhost:8080` during local development.
-
----
-
-## Testing the Health REST API
-
-```powershell
-Invoke-RestMethod http://localhost:8080/api/health
-```
-
-Expected response (`200 OK`):
-```json
-{
-  "status": "UP",
-  "message": "InfraResolve backend is running"
-}
 ```
