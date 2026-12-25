@@ -3,6 +3,7 @@ package com.infraresolve.service;
 import com.infraresolve.dto.ComplaintHistoryResponse;
 import com.infraresolve.dto.ComplaintResponse;
 import com.infraresolve.dto.CreateComplaintRequest;
+import com.infraresolve.dto.ReopenComplaintRequest;
 import com.infraresolve.dto.UpdateComplaintRequest;
 import com.infraresolve.entity.Category;
 import com.infraresolve.entity.Complaint;
@@ -21,6 +22,7 @@ import com.infraresolve.repository.ComplaintHistoryRepository;
 import com.infraresolve.repository.ComplaintRepository;
 import com.infraresolve.repository.UserRepository;
 import com.infraresolve.service.FileStorageService.StoredPhoto;
+import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
 import org.springframework.security.access.AccessDeniedException;
@@ -174,6 +176,107 @@ public class ComplaintService {
 
         Complaint updated = complaintRepository.saveAndFlush(complaint);
         return ComplaintResponse.from(updated, complaintVoteService.getVoteCount(updated.getId()));
+    }
+
+    @Transactional
+    public ComplaintResponse confirmComplaint(Long complaintId, String reporterEmail) {
+        User reporter = loadActiveUser(reporterEmail);
+        if (reporter.getRole() != Role.STUDENT && reporter.getRole() != Role.STAFF) {
+            throw new AccessDeniedException("Only students and staff can confirm complaint resolution");
+        }
+
+        Complaint complaint = complaintRepository.findByIdForUpdate(complaintId)
+                .orElseThrow(() -> new ResourceNotFoundException("Complaint not found"));
+
+        if (!complaint.getReporter().getId().equals(reporter.getId())) {
+            throw new ResourceNotFoundException("Complaint not found");
+        }
+
+        if (complaint.getStatus() != ComplaintStatus.RESOLVED) {
+            throw new ConflictException("Only RESOLVED complaints can be confirmed");
+        }
+
+        complaint.setStatus(ComplaintStatus.CLOSED);
+        complaint.setClosedAt(Instant.now());
+        Complaint saved = complaintRepository.saveAndFlush(complaint);
+
+        ComplaintHistory history = new ComplaintHistory(
+                saved,
+                reporter,
+                ComplaintAction.CLOSED,
+                ComplaintStatus.RESOLVED,
+                ComplaintStatus.CLOSED,
+                "Resolution confirmed by the original reporter."
+        );
+        complaintHistoryRepository.saveAndFlush(history);
+
+        return ComplaintResponse.from(saved, complaintVoteService.getVoteCount(saved.getId()));
+    }
+
+    @Transactional
+    public ComplaintResponse reopenComplaint(
+            Long complaintId,
+            ReopenComplaintRequest request,
+            String reporterEmail) {
+        User reporter = loadActiveUser(reporterEmail);
+        if (reporter.getRole() != Role.STUDENT && reporter.getRole() != Role.STAFF) {
+            throw new AccessDeniedException("Only students and staff can reopen complaints");
+        }
+
+        Complaint complaint = complaintRepository.findByIdForUpdate(complaintId)
+                .orElseThrow(() -> new ResourceNotFoundException("Complaint not found"));
+
+        if (!complaint.getReporter().getId().equals(reporter.getId())) {
+            throw new ResourceNotFoundException("Complaint not found");
+        }
+
+        if (complaint.getStatus() != ComplaintStatus.RESOLVED) {
+            throw new ConflictException("Only RESOLVED complaints can be reopened");
+        }
+
+        if (complaint.getAfterPhotoPath() != null
+                && !complaintHistoryRepository.existsByComplaintIdAndActionAndEvidencePhotoPath(
+                        complaint.getId(), ComplaintAction.RESOLVED, complaint.getAfterPhotoPath())) {
+            throw new ConflictException("Cannot reopen complaint because historical repair evidence is not linked");
+        }
+
+        complaint.setStatus(ComplaintStatus.REOPENED);
+        complaint.setClosedAt(null);
+        complaint.setResolvedAt(null);
+        complaint.setResolutionNote(null);
+        complaint.setAfterPhotoPath(null);
+        complaint.setExpectedResolutionAt(null);
+
+        Complaint saved = complaintRepository.saveAndFlush(complaint);
+
+        ComplaintHistory history = new ComplaintHistory(
+                saved,
+                reporter,
+                ComplaintAction.REOPENED,
+                ComplaintStatus.RESOLVED,
+                ComplaintStatus.REOPENED,
+                request.getReason().trim()
+        );
+        complaintHistoryRepository.saveAndFlush(history);
+
+        return ComplaintResponse.from(saved, complaintVoteService.getVoteCount(saved.getId()));
+    }
+
+    @Transactional(readOnly = true)
+    public StoredPhoto getHistoryPhoto(Long complaintId, Long historyId, String userEmail) {
+        User currentUser = loadActiveUser(userEmail);
+        Complaint complaint = findAccessibleComplaint(complaintId, currentUser);
+
+        ComplaintHistory history = complaintHistoryRepository
+                .findByIdAndComplaintId(historyId, complaint.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("History evidence not found"));
+
+        if (history.getAction() != ComplaintAction.RESOLVED
+                || history.getEvidencePhotoPath() == null
+                || history.getEvidencePhotoPath().isBlank()) {
+            throw new ResourceNotFoundException("History evidence not found");
+        }
+        return fileStorageService.loadPhoto(history.getEvidencePhotoPath());
     }
 
     @Transactional(readOnly = true)

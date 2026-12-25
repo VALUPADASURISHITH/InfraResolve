@@ -131,6 +131,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/complaints/*/votes").hasAnyRole("STUDENT", "STAFF")
                         .requestMatchers(HttpMethod.DELETE, "/api/complaints/*/votes").hasAnyRole("STUDENT", "STAFF")
                         .requestMatchers(HttpMethod.PUT, "/api/complaints/*").hasAnyRole("STUDENT", "STAFF")
+                        .requestMatchers(HttpMethod.PUT, "/api/complaints/*/confirm", "/api/complaints/*/reopen").hasAnyRole("STUDENT", "STAFF")
                         .requestMatchers(HttpMethod.GET, "/api/complaints/**").authenticated()
                         .requestMatchers("/api/department/**").hasRole("DEPARTMENT_OFFICIAL")
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")

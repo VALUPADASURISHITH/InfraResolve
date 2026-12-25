@@ -4,6 +4,7 @@ import com.infraresolve.dto.ComplaintDiscoveryResponse;
 import com.infraresolve.dto.ComplaintHistoryResponse;
 import com.infraresolve.dto.ComplaintResponse;
 import com.infraresolve.dto.CreateComplaintRequest;
+import com.infraresolve.dto.ReopenComplaintRequest;
 import com.infraresolve.dto.UpdateComplaintRequest;
 import com.infraresolve.enums.ComplaintStatus;
 import com.infraresolve.exception.BadRequestException;
@@ -98,6 +99,21 @@ public class ComplaintController {
         return ResponseEntity.ok(complaintService.updateComplaint(id, request, authentication.getName()));
     }
 
+    @PutMapping("/{id}/confirm")
+    public ResponseEntity<ComplaintResponse> confirmComplaint(
+            @PathVariable Long id,
+            Authentication authentication) {
+        return ResponseEntity.ok(complaintService.confirmComplaint(id, authentication.getName()));
+    }
+
+    @PutMapping("/{id}/reopen")
+    public ResponseEntity<ComplaintResponse> reopenComplaint(
+            @PathVariable Long id,
+            @Valid @RequestBody ReopenComplaintRequest request,
+            Authentication authentication) {
+        return ResponseEntity.ok(complaintService.reopenComplaint(id, request, authentication.getName()));
+    }
+
     @GetMapping("/{id}/photo")
     public ResponseEntity<Resource> getBeforePhoto(
             @PathVariable Long id,
@@ -130,5 +146,13 @@ public class ComplaintController {
             @PathVariable Long id,
             Authentication authentication) {
         return ResponseEntity.ok(complaintService.getComplaintHistory(id, authentication.getName()));
+    }
+
+    @GetMapping("/{id}/history/{historyId}/photo")
+    public ResponseEntity<Resource> getHistoryPhoto(
+            @PathVariable Long id,
+            @PathVariable Long historyId,
+            Authentication authentication) {
+        return buildPhotoResponse(complaintService.getHistoryPhoto(id, historyId, authentication.getName()));
     }
 }
