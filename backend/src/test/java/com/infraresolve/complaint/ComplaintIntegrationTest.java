@@ -2,7 +2,10 @@ package com.infraresolve.complaint;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.reset;
+import java.util.concurrent.atomic.AtomicInteger;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -193,6 +196,7 @@ class ComplaintIntegrationTest {
         userRepository.saveAndFlush(new User("Admin", admEmail, passwordEncoder.encode(pass), Role.ADMIN, null));
 
         Category category = categoryRepository.findByActiveTrueOrderByNameAsc().get(0);
+        Department expectedDept = departmentRepository.findById(category.getDepartment().getId()).orElseThrow();
         MockMultipartFile jpeg = new MockMultipartFile("photo", "fan.jpg", "image/jpeg", createImageBytes("jpg"));
         MockMultipartFile png = new MockMultipartFile("photo", "fan.png", "image/png", createImageBytes("png"));
 
@@ -231,9 +235,11 @@ class ComplaintIntegrationTest {
                 .andExpect(status().isCreated())
                 .andExpect(header().exists("Location"))
                 .andExpect(jsonPath("$.title").value("Ceiling fan not working"))
-                .andExpect(jsonPath("$.status").value("REPORTED"))
+                .andExpect(jsonPath("$.status").value("ASSIGNED"))
                 .andExpect(jsonPath("$.priority").value("MEDIUM"))
-                .andExpect(jsonPath("$.departmentId").doesNotExist())
+                .andExpect(jsonPath("$.departmentId").value(expectedDept.getId()))
+                .andExpect(jsonPath("$.departmentName").value(expectedDept.getName()))
+                .andExpect(jsonPath("$.firstResponseAt").doesNotExist())
                 .andExpect(jsonPath("$.reporterId").value(student.getId()))
                 .andExpect(jsonPath("$.beforePhotoUrl").isNotEmpty())
                 .andExpect(jsonPath("$.passwordHash").doesNotExist())
@@ -315,6 +321,7 @@ class ComplaintIntegrationTest {
         userRepository.saveAndFlush(new User("Student", stuEmail, passwordEncoder.encode(pass), Role.STUDENT, null));
         SessionCsrf stuCtx = loginUser(stuEmail, pass);
         Category category = categoryRepository.findByActiveTrueOrderByNameAsc().get(0);
+        Department expectedDept = departmentRepository.findById(category.getDepartment().getId()).orElseThrow();
         MockMultipartFile jpeg = new MockMultipartFile("photo", "fan.jpg", "image/jpeg", createImageBytes("jpg"));
 
         Path beforeDir = tempUploadDir.resolve("complaints").resolve("before");
@@ -334,6 +341,30 @@ class ComplaintIntegrationTest {
         assertThat(complaintRepository.count()).isZero();
         long filesAfter = Files.exists(beforeDir) ? Files.list(beforeDir).count() : 0L;
         assertThat(filesAfter).isEqualTo(filesBefore);
+
+        // Also simulate failure on the 2nd initial history entry (ASSIGNED) after REPORTED succeeds
+        reset(complaintHistoryRepository);
+        AtomicInteger callCount = new AtomicInteger(0);
+        doAnswer(invocation -> {
+            if (callCount.incrementAndGet() == 2) {
+                throw new RuntimeException("Simulated ASSIGNED history failure");
+            }
+            return invocation.callRealMethod();
+        }).when(complaintHistoryRepository).saveAndFlush(any());
+
+        mockMvc.perform(multipart("/api/complaints").file(jpeg)
+                        .session(stuCtx.session()).header(stuCtx.headerName(), stuCtx.token())
+                        .param("title", "Rollback Second History")
+                        .param("description", "Should roll back complaint, REPORTED history, and photo")
+                        .param("location", "Room 101")
+                        .param("categoryId", category.getId().toString()))
+                .andExpect(status().isInternalServerError());
+        reset(complaintHistoryRepository);
+
+        assertThat(complaintRepository.count()).isZero();
+        assertThat(complaintHistoryRepository.count()).isZero();
+        long filesAfterSecond = Files.exists(beforeDir) ? Files.list(beforeDir).count() : 0L;
+        assertThat(filesAfterSecond).isEqualTo(filesBefore);
     }
 
     @Test
@@ -344,7 +375,7 @@ class ComplaintIntegrationTest {
         String adminEmail = uniqueEmail("editadmin");
         Department electrical = departmentRepository.findByName("Electrical").orElseThrow();
 
-        userRepository.saveAndFlush(new User("Owner", ownerEmail, passwordEncoder.encode(pass), Role.STUDENT, null));
+        User owner = userRepository.saveAndFlush(new User("Owner", ownerEmail, passwordEncoder.encode(pass), Role.STUDENT, null));
         userRepository.saveAndFlush(new User("Other", otherEmail, passwordEncoder.encode(pass), Role.STUDENT, null));
         userRepository.saveAndFlush(new User("Admin", adminEmail, passwordEncoder.encode(pass), Role.ADMIN, null));
 
@@ -352,21 +383,44 @@ class ComplaintIntegrationTest {
         Category cat1 = categories.get(0);
         Category cat2 = categories.get(1);
 
+        // Newly created complaint is automatically ASSIGNED, so reporter editing returns 409 Conflict
         SessionCsrf ownerCtx = loginUser(ownerEmail, pass);
         MockMultipartFile jpeg = new MockMultipartFile("photo", "fan.jpg", "image/jpeg", createImageBytes("jpg"));
         MvcResult createRes = mockMvc.perform(multipart("/api/complaints").file(jpeg)
                         .session(ownerCtx.session()).header(ownerCtx.headerName(), ownerCtx.token())
-                        .param("title", "Original Title")
-                        .param("description", "Original Desc")
+                        .param("title", "Auto Assigned Title")
+                        .param("description", "Auto Assigned Desc")
                         .param("location", "Room 100")
                         .param("categoryId", cat1.getId().toString()))
                 .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("ASSIGNED"))
                 .andReturn();
 
-        Long complaintId = objectMapper.readTree(createRes.getResponse().getContentAsString()).get("id").asLong();
-        String originalPhotoPath = complaintRepository.findById(complaintId).orElseThrow().getBeforePhotoPath();
+        Long assignedId = objectMapper.readTree(createRes.getResponse().getContentAsString()).get("id").asLong();
+        mockMvc.perform(put("/api/complaints/" + assignedId)
+                        .session(ownerCtx.session()).header(ownerCtx.headerName(), ownerCtx.token())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "title", "Edit Assigned", "description", "Desc", "location", "Loc", "categoryId", cat2.getId()
+                        ))))
+                .andExpect(status().isConflict());
 
-        // Owner edits reported complaint
+        // Legacy unassigned REPORTED complaint can still be edited by reporter
+        Complaint legacyComplaint = new Complaint(
+                "Original Title",
+                "Original Desc",
+                "Room 100",
+                owner,
+                cat1,
+                null,
+                "complaints/before/legacy.jpg"
+        );
+        legacyComplaint.setStatus(ComplaintStatus.REPORTED);
+        legacyComplaint = complaintRepository.saveAndFlush(legacyComplaint);
+        Long complaintId = legacyComplaint.getId();
+        String originalPhotoPath = legacyComplaint.getBeforePhotoPath();
+
+        // Owner edits legacy reported complaint
         mockMvc.perform(put("/api/complaints/" + complaintId)
                         .session(ownerCtx.session()).header(ownerCtx.headerName(), ownerCtx.token())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -383,7 +437,7 @@ class ComplaintIntegrationTest {
 
         Complaint afterEdit = complaintRepository.findById(complaintId).orElseThrow();
         assertThat(afterEdit.getBeforePhotoPath()).isEqualTo(originalPhotoPath);
-        assertThat(complaintHistoryRepository.findByComplaintIdOrderByCreatedAtAscIdAsc(complaintId)).hasSize(1);
+        assertThat(complaintHistoryRepository.findByComplaintIdOrderByCreatedAtAscIdAsc(complaintId)).isEmpty();
 
         // Other student gets 404
         SessionCsrf otherCtx = loginUser(otherEmail, pass);

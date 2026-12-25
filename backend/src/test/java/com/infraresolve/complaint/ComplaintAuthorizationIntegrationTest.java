@@ -144,7 +144,7 @@ class ComplaintAuthorizationIntegrationTest {
         String maintOffEmail = uniqueEmail("maintoff");
         String admEmail = uniqueEmail("adm");
 
-        userRepository.saveAndFlush(new User("Student 1", stu1Email, passwordEncoder.encode(pass), Role.STUDENT, null));
+        User stu1 = userRepository.saveAndFlush(new User("Student 1", stu1Email, passwordEncoder.encode(pass), Role.STUDENT, null));
         userRepository.saveAndFlush(new User("Student 2", stu2Email, passwordEncoder.encode(pass), Role.STUDENT, null));
         userRepository.saveAndFlush(new User("Elec Official", elecOffEmail, passwordEncoder.encode(pass), Role.DEPARTMENT_OFFICIAL, electrical));
         userRepository.saveAndFlush(new User("Maint Official", maintOffEmail, passwordEncoder.encode(pass), Role.DEPARTMENT_OFFICIAL, maintenance));
@@ -161,12 +161,12 @@ class ComplaintAuthorizationIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(0));
 
-        // Student 1 creates complaint
+        // Student 1 creates complaint (Broken Furniture -> automatically assigned to Maintenance)
         MockMultipartFile jpeg = new MockMultipartFile("photo", "leak.jpg", "image/jpeg", createImageBytes());
         MvcResult createRes = mockMvc.perform(multipart("/api/complaints").file(jpeg)
                         .session(stu1Ctx.session()).header(stu1Ctx.headerName(), stu1Ctx.token())
-                        .param("title", "Power outage")
-                        .param("description", "No power in Lab 3")
+                        .param("title", "Broken desk")
+                        .param("description", "Desk leg broken in Lab 3")
                         .param("location", "Lab 3")
                         .param("categoryId", category.getId().toString()))
                 .andExpect(status().isCreated())
@@ -178,7 +178,7 @@ class ComplaintAuthorizationIntegrationTest {
         mockMvc.perform(get("/api/complaints/my").session(stu1Ctx.session()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1));
-        mockMvc.perform(get("/api/complaints/my?status=REPORTED").session(stu1Ctx.session()))
+        mockMvc.perform(get("/api/complaints/my?status=ASSIGNED").session(stu1Ctx.session()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1));
         mockMvc.perform(get("/api/complaints/my?status=INVALID").session(stu1Ctx.session()))
@@ -195,8 +195,10 @@ class ComplaintAuthorizationIntegrationTest {
         mockMvc.perform(get("/api/complaints/" + complaintId + "/photo").session(stu2Ctx.session())).andExpect(status().isNotFound());
         mockMvc.perform(get("/api/complaints/" + complaintId + "/history").session(stu2Ctx.session())).andExpect(status().isNotFound());
 
-        // Unassigned complaint -> official gets 404
-        mockMvc.perform(get("/api/complaints/" + complaintId).session(elecCtx.session())).andExpect(status().isNotFound());
+        // Unassigned legacy complaint -> official gets 404
+        Complaint legacyUnassigned = new Complaint("Legacy", "Desc", "Loc", stu1, category, null, "complaints/before/legacy.jpg");
+        legacyUnassigned = complaintRepository.saveAndFlush(legacyUnassigned);
+        mockMvc.perform(get("/api/complaints/" + legacyUnassigned.getId()).session(elecCtx.session())).andExpect(status().isNotFound());
 
         // Reporter & Admin can view details, photo, history
         mockMvc.perform(get("/api/complaints/" + complaintId + "/photo").session(stu1Ctx.session()))
@@ -207,41 +209,36 @@ class ComplaintAuthorizationIntegrationTest {
 
         mockMvc.perform(get("/api/complaints/" + complaintId + "/history").session(admCtx.session()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[0].action").value("REPORTED"))
                 .andExpect(jsonPath("$[0].oldStatus").doesNotExist())
-                .andExpect(jsonPath("$[0].newStatus").value("REPORTED"));
+                .andExpect(jsonPath("$[0].newStatus").value("REPORTED"))
+                .andExpect(jsonPath("$[1].action").value("ASSIGNED"))
+                .andExpect(jsonPath("$[1].actorId").doesNotExist())
+                .andExpect(jsonPath("$[1].newStatus").value("ASSIGNED"));
 
-        // Assign complaint in test fixture + add system history (null actor)
-        Complaint complaint = complaintRepository.findById(complaintId).orElseThrow();
-        complaint.setDepartment(electrical);
-        complaint.setStatus(ComplaintStatus.ASSIGNED);
-        complaintRepository.saveAndFlush(complaint);
-        complaintHistoryRepository.saveAndFlush(new ComplaintHistory(
-                complaint, null, ComplaintAction.ASSIGNED, ComplaintStatus.REPORTED, ComplaintStatus.ASSIGNED, "Assigned."
-        ));
-
-        // Assigned official (Electrical) can view; Maintenance official gets 404
-        mockMvc.perform(get("/api/complaints/" + complaintId).session(elecCtx.session()))
-                .andExpect(status().isOk());
-        mockMvc.perform(get("/api/complaints/" + complaintId + "/photo").session(elecCtx.session()))
-                .andExpect(status().isOk());
-        mockMvc.perform(get("/api/complaints/" + complaintId + "/history").session(elecCtx.session()))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(2))
-                .andExpect(jsonPath("$[1].actorId").doesNotExist());
-
+        // Assigned official (Maintenance) can view; Electrical official gets 404
         mockMvc.perform(get("/api/complaints/" + complaintId).session(maintCtx.session()))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/complaints/" + complaintId + "/photo").session(maintCtx.session()))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/complaints/" + complaintId + "/history").session(maintCtx.session()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2));
+
+        mockMvc.perform(get("/api/complaints/" + complaintId).session(elecCtx.session()))
                 .andExpect(status().isNotFound());
+
+        Complaint complaint = complaintRepository.findById(complaintId).orElseThrow();
 
         // Public /uploads/** is not exposed
         mockMvc.perform(get("/uploads/" + complaint.getBeforePhotoPath()))
                 .andExpect(status().isUnauthorized());
 
-        // Admin complaint listing & filters
+        // Admin complaint listing & filters (includes both auto-assigned and legacy unassigned)
         mockMvc.perform(get("/api/admin/complaints").session(admCtx.session()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1));
+                .andExpect(jsonPath("$.length()").value(2));
         mockMvc.perform(get("/api/admin/complaints?status=ASSIGNED&categoryId=" + category.getId()).session(admCtx.session()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1));

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.infraresolve.exception.BadRequestException;
+import com.infraresolve.exception.FileStorageException;
 import com.infraresolve.exception.ResourceNotFoundException;
 import com.infraresolve.exception.UnsupportedMediaTypeException;
 import com.infraresolve.service.FileStorageService.StoredPhoto;
@@ -140,6 +141,21 @@ class FileStorageServiceTest {
         assertThat(Files.exists(tempDir.resolve(rel))).isTrue();
         service.deletePhoto(rel);
         assertThat(Files.exists(tempDir.resolve(rel))).isFalse();
+    }
+
+    @Test
+    void shouldPreservePreExistingFileWhenCreateNewCollides() throws Exception {
+        FileStorageService service = new FileStorageService(tempDir.toString());
+        byte[] originalBytes = "ORIGINAL_COMMITTED_BYTES".getBytes(StandardCharsets.UTF_8);
+        String existingRel = service.writeBytesToBeforeDir(originalBytes, "collision-test.jpg");
+
+        byte[] newBytes = "NEW_UPLOAD_BYTES".getBytes(StandardCharsets.UTF_8);
+        assertThatThrownBy(() -> service.writeBytesToBeforeDir(newBytes, "collision-test.jpg"))
+                .isInstanceOf(FileStorageException.class);
+
+        Path existingPath = tempDir.resolve(existingRel);
+        assertThat(Files.exists(existingPath)).isTrue();
+        assertThat(Files.readAllBytes(existingPath)).isEqualTo(originalBytes);
     }
 
     @Test
