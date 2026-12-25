@@ -47,6 +47,9 @@ public class ComplaintHistory {
     @Column(columnDefinition = "TEXT")
     private String note;
 
+    @Column(name = "evidence_photo_path", length = 500)
+    private String evidencePhotoPath;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -129,6 +132,14 @@ public class ComplaintHistory {
 
     public void setNote(String note) {
         this.note = note;
+    }
+
+    public String getEvidencePhotoPath() {
+        return evidencePhotoPath;
+    }
+
+    public void setEvidencePhotoPath(String evidencePhotoPath) {
+        this.evidencePhotoPath = evidencePhotoPath;
     }
 
     public Instant getCreatedAt() {

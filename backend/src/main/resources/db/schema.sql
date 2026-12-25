@@ -117,6 +117,7 @@ CREATE TABLE complaint_history (
     old_status VARCHAR(30),
     new_status VARCHAR(30),
     note TEXT,
+    evidence_photo_path VARCHAR(500),
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT pk_complaint_history PRIMARY KEY (id),
     CONSTRAINT fk_complaint_history_complaint FOREIGN KEY (complaint_id)

@@ -14,6 +14,7 @@ public class ComplaintHistoryResponse {
     private final Long actorId;
     private final String actorName;
     private final String note;
+    private final String evidencePhotoUrl;
     private final Instant createdAt;
 
     public ComplaintHistoryResponse(
@@ -24,6 +25,7 @@ public class ComplaintHistoryResponse {
             Long actorId,
             String actorName,
             String note,
+            String evidencePhotoUrl,
             Instant createdAt) {
         this.id = id;
         this.action = action;
@@ -32,12 +34,19 @@ public class ComplaintHistoryResponse {
         this.actorId = actorId;
         this.actorName = actorName;
         this.note = note;
+        this.evidencePhotoUrl = evidencePhotoUrl;
         this.createdAt = createdAt;
     }
 
     public static ComplaintHistoryResponse from(ComplaintHistory history) {
         Long actorId = history.getActor() != null ? history.getActor().getId() : null;
         String actorName = history.getActor() != null ? history.getActor().getName() : null;
+        String evidenceUrl = (history.getAction() == ComplaintAction.RESOLVED
+                && history.getEvidencePhotoPath() != null
+                && !history.getEvidencePhotoPath().isBlank())
+                ? "/api/complaints/" + history.getComplaint().getId()
+                        + "/history/" + history.getId() + "/photo"
+                : null;
         return new ComplaintHistoryResponse(
                 history.getId(),
                 history.getAction(),
@@ -46,6 +55,7 @@ public class ComplaintHistoryResponse {
                 actorId,
                 actorName,
                 history.getNote(),
+                evidenceUrl,
                 history.getCreatedAt()
         );
     }
@@ -76,6 +86,10 @@ public class ComplaintHistoryResponse {
 
     public String getNote() {
         return note;
+    }
+
+    public String getEvidencePhotoUrl() {
+        return evidencePhotoUrl;
     }
 
     public Instant getCreatedAt() {
