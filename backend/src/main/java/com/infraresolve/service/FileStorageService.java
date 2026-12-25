@@ -41,6 +41,7 @@ public class FileStorageService {
 
     private static final Logger log = LoggerFactory.getLogger(FileStorageService.class);
     private static final String BEFORE_SUBDIR = "complaints/before";
+    private static final String AFTER_SUBDIR = "complaints/after";
 
     private final Path uploadRoot;
 
@@ -52,6 +53,14 @@ public class FileStorageService {
     }
 
     public String storeBeforePhoto(MultipartFile photo) {
+        return storePhoto(photo, BEFORE_SUBDIR);
+    }
+
+    public String storeAfterPhoto(MultipartFile photo) {
+        return storePhoto(photo, AFTER_SUBDIR);
+    }
+
+    private String storePhoto(MultipartFile photo, String subdir) {
         if (photo == null || photo.isEmpty()) {
             throw new BadRequestException("Complaint photo is required");
         }
@@ -61,14 +70,18 @@ public class FileStorageService {
 
         ValidatedImage validated = validateAndReencode(photo);
         String filename = UUID.randomUUID() + validated.extension();
-        return writeBytesToBeforeDir(validated.bytes(), filename);
+        return writeBytesToDir(validated.bytes(), filename, subdir);
     }
 
     String writeBytesToBeforeDir(byte[] bytes, String filename) {
-        String relativePath = BEFORE_SUBDIR + "/" + filename;
+        return writeBytesToDir(bytes, filename, BEFORE_SUBDIR);
+    }
+
+    String writeBytesToDir(byte[] bytes, String filename, String subdir) {
+        String relativePath = subdir + "/" + filename;
 
         try {
-            Path targetDir = uploadRoot.resolve(BEFORE_SUBDIR).normalize();
+            Path targetDir = uploadRoot.resolve(subdir).normalize();
             if (!targetDir.startsWith(uploadRoot)) {
                 throw new BadRequestException("Invalid storage path");
             }
