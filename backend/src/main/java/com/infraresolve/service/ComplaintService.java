@@ -38,18 +38,21 @@ public class ComplaintService {
     private final CategoryRepository categoryRepository;
     private final UserRepository userRepository;
     private final FileStorageService fileStorageService;
+    private final ComplaintVoteService complaintVoteService;
 
     public ComplaintService(
             ComplaintRepository complaintRepository,
             ComplaintHistoryRepository complaintHistoryRepository,
             CategoryRepository categoryRepository,
             UserRepository userRepository,
-            FileStorageService fileStorageService) {
+            FileStorageService fileStorageService,
+            ComplaintVoteService complaintVoteService) {
         this.complaintRepository = complaintRepository;
         this.complaintHistoryRepository = complaintHistoryRepository;
         this.categoryRepository = categoryRepository;
         this.userRepository = userRepository;
         this.fileStorageService = fileStorageService;
+        this.complaintVoteService = complaintVoteService;
     }
 
     @Transactional
@@ -129,16 +132,14 @@ public class ComplaintService {
                 ? complaintRepository.findByReporterIdOrderByCreatedAtDescIdDesc(reporter.getId())
                 : complaintRepository.findByReporterIdAndStatusOrderByCreatedAtDescIdDesc(reporter.getId(), status);
 
-        return complaints.stream()
-                .map(ComplaintResponse::from)
-                .toList();
+        return complaintVoteService.sortAndMapResponses(complaints, "newest");
     }
 
     @Transactional(readOnly = true)
     public ComplaintResponse getComplaintDetails(Long complaintId, String userEmail) {
         User currentUser = loadActiveUser(userEmail);
         Complaint complaint = findAccessibleComplaint(complaintId, currentUser);
-        return ComplaintResponse.from(complaint);
+        return ComplaintResponse.from(complaint, complaintVoteService.getVoteCount(complaint.getId()));
     }
 
     @Transactional
@@ -172,7 +173,7 @@ public class ComplaintService {
         complaint.setCategory(category);
 
         Complaint updated = complaintRepository.saveAndFlush(complaint);
-        return ComplaintResponse.from(updated);
+        return ComplaintResponse.from(updated, complaintVoteService.getVoteCount(updated.getId()));
     }
 
     @Transactional(readOnly = true)
@@ -195,7 +196,7 @@ public class ComplaintService {
     }
 
     @Transactional(readOnly = true)
-    public List<ComplaintResponse> listAllComplaints(ComplaintStatus status, Long categoryId) {
+    public List<ComplaintResponse> listAllComplaints(ComplaintStatus status, Long categoryId, String sort) {
         List<Complaint> complaints;
         if (status != null && categoryId != null) {
             complaints = complaintRepository.findByStatusAndCategoryIdOrderByCreatedAtDescIdDesc(status, categoryId);
@@ -206,9 +207,7 @@ public class ComplaintService {
         } else {
             complaints = complaintRepository.findAllByOrderByCreatedAtDescIdDesc();
         }
-        return complaints.stream()
-                .map(ComplaintResponse::from)
-                .toList();
+        return complaintVoteService.sortAndMapResponses(complaints, sort);
     }
 
     private User loadActiveUser(String email) {

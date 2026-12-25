@@ -19,6 +19,8 @@ public class ComplaintResponse {
     private final String departmentName;
     private final ComplaintStatus status;
     private final ComplaintPriority priority;
+    private final long voteCount;
+    private final long affectedUserCount;
     private final String beforePhotoUrl;
     private final Instant expectedResolutionAt;
     private final Instant firstResponseAt;
@@ -41,6 +43,8 @@ public class ComplaintResponse {
             String departmentName,
             ComplaintStatus status,
             ComplaintPriority priority,
+            long voteCount,
+            long affectedUserCount,
             String beforePhotoUrl,
             Instant expectedResolutionAt,
             Instant firstResponseAt,
@@ -61,6 +65,8 @@ public class ComplaintResponse {
         this.departmentName = departmentName;
         this.status = status;
         this.priority = priority;
+        this.voteCount = voteCount;
+        this.affectedUserCount = affectedUserCount;
         this.beforePhotoUrl = beforePhotoUrl;
         this.expectedResolutionAt = expectedResolutionAt;
         this.firstResponseAt = firstResponseAt;
@@ -72,6 +78,10 @@ public class ComplaintResponse {
     }
 
     public static ComplaintResponse from(Complaint complaint) {
+        return from(complaint, 0L);
+    }
+
+    public static ComplaintResponse from(Complaint complaint, long voteCount) {
         Long deptId = complaint.getDepartment() != null ? complaint.getDepartment().getId() : null;
         String deptName = complaint.getDepartment() != null ? complaint.getDepartment().getName() : null;
         return new ComplaintResponse(
@@ -87,6 +97,8 @@ public class ComplaintResponse {
                 deptName,
                 complaint.getStatus(),
                 complaint.getPriority(),
+                voteCount,
+                voteCount + 1L,
                 "/api/complaints/" + complaint.getId() + "/photo",
                 complaint.getExpectedResolutionAt(),
                 complaint.getFirstResponseAt(),
@@ -144,6 +156,14 @@ public class ComplaintResponse {
 
     public ComplaintPriority getPriority() {
         return priority;
+    }
+
+    public long getVoteCount() {
+        return voteCount;
+    }
+
+    public long getAffectedUserCount() {
+        return affectedUserCount;
     }
 
     public String getBeforePhotoUrl() {
