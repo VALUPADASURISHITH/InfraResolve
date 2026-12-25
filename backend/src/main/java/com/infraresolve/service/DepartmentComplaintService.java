@@ -27,18 +27,24 @@ public class DepartmentComplaintService {
     private final ComplaintRepository complaintRepository;
     private final ComplaintHistoryRepository complaintHistoryRepository;
     private final UserRepository userRepository;
+    private final ComplaintVoteService complaintVoteService;
 
     public DepartmentComplaintService(
             ComplaintRepository complaintRepository,
             ComplaintHistoryRepository complaintHistoryRepository,
-            UserRepository userRepository) {
+            UserRepository userRepository,
+            ComplaintVoteService complaintVoteService) {
         this.complaintRepository = complaintRepository;
         this.complaintHistoryRepository = complaintHistoryRepository;
         this.userRepository = userRepository;
+        this.complaintVoteService = complaintVoteService;
     }
 
     @Transactional(readOnly = true)
-    public List<ComplaintResponse> listDepartmentComplaints(String officialEmail, ComplaintStatus status) {
+    public List<ComplaintResponse> listDepartmentComplaints(
+            String officialEmail,
+            ComplaintStatus status,
+            String sort) {
         User official = loadActiveOfficialWithActiveDepartment(officialEmail);
         Long departmentId = official.getDepartment().getId();
 
@@ -46,9 +52,7 @@ public class DepartmentComplaintService {
                 ? complaintRepository.findByDepartmentIdOrderByCreatedAtDescIdDesc(departmentId)
                 : complaintRepository.findByDepartmentIdAndStatusOrderByCreatedAtDescIdDesc(departmentId, status);
 
-        return complaints.stream()
-                .map(ComplaintResponse::from)
-                .toList();
+        return complaintVoteService.sortAndMapResponses(complaints, sort);
     }
 
     @Transactional
@@ -77,7 +81,7 @@ public class DepartmentComplaintService {
         );
         complaintHistoryRepository.saveAndFlush(history);
 
-        return ComplaintResponse.from(saved);
+        return ComplaintResponse.from(saved, complaintVoteService.getVoteCount(saved.getId()));
     }
 
     @Transactional
@@ -115,7 +119,7 @@ public class DepartmentComplaintService {
         );
         complaintHistoryRepository.saveAndFlush(history);
 
-        return ComplaintResponse.from(saved);
+        return ComplaintResponse.from(saved, complaintVoteService.getVoteCount(saved.getId()));
     }
 
     private User loadActiveOfficialWithActiveDepartment(String email) {

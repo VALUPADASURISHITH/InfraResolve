@@ -29,9 +29,10 @@ public class DepartmentComplaintController {
     @GetMapping
     public ResponseEntity<List<ComplaintResponse>> listDepartmentComplaints(
             @RequestParam(required = false) ComplaintStatus status,
+            @RequestParam(defaultValue = "newest") String sort,
             Authentication authentication) {
         return ResponseEntity.ok(
-                departmentComplaintService.listDepartmentComplaints(authentication.getName(), status)
+                departmentComplaintService.listDepartmentComplaints(authentication.getName(), status, sort)
         );
     }
 

@@ -23,7 +23,8 @@ public class AdminComplaintController {
     @GetMapping
     public ResponseEntity<List<ComplaintResponse>> listAllComplaints(
             @RequestParam(required = false) ComplaintStatus status,
-            @RequestParam(required = false) Long categoryId) {
-        return ResponseEntity.ok(complaintService.listAllComplaints(status, categoryId));
+            @RequestParam(required = false) Long categoryId,
+            @RequestParam(defaultValue = "newest") String sort) {
+        return ResponseEntity.ok(complaintService.listAllComplaints(status, categoryId, sort));
     }
 }
