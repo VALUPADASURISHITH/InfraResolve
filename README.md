@@ -8,25 +8,25 @@ InfraResolve is a role-based infrastructure issue tracking and resolution platfo
 
 ## Current Development Phase & Implementation Status
 
-**Current Phase:** Phase 6 — Same Issue Voting
+**Current Phase:** Phase 7 — Complaint Resolution and After-Photo Proof
 
-### Implemented (Phases 1–6)
+### Implemented (Phases 1–7)
 - **Phase 1:** Spring Boot 3.5.16 backend (Java 25, Maven Wrapper), React 19 + Vite 8 frontend with `/api` dev proxy, `GET /api/health`
 - **Phase 2:** PostgreSQL 18 schema (`schema.sql`), reference seed data (`seed.sql` for 5 departments and 10 categories), 4 enums, 6 JPA entities, 6 Spring Data JPA repositories, Hibernate `ddl-auto=validate`, isolated `infraresolve_test` persistence tests
 - **Phase 3:** Session-based Spring Security authentication (`JSESSIONID`), BCrypt (strength 12), CSRF protection (`X-CSRF-TOKEN`), `/api/auth/*`, `/api/admin/users*`, `/api/admin/departments`, `ActiveUserValidationFilter`, opt-in `AdminBootstrap`
 - **Phase 4:** Active category listing (`GET /api/categories`), complaint creation (`POST /api/complaints`), secure local before-photo upload & retrieval (`GET /api/complaints/{id}/photo`), own listing (`GET /api/complaints/my`), details (`GET /api/complaints/{id}`), legacy editing (`PUT /api/complaints/{id}`), history (`GET /api/complaints/{id}/history`), admin listing (`GET /api/admin/complaints`)
 - **Phase 5:** Automatic category-to-department assignment (`REPORTED -> ASSIGNED`), `GET /api/department/complaints`, `PUT /api/department/complaints/{id}/acknowledge`, `PUT /api/department/complaints/{id}/expected-resolution`
-- **Phase 6:**
-  - Privacy-safe complaint discovery (`GET /api/complaints/discover`, max 100 active complaints)
-  - Same Issue voting (`POST /api/complaints/{id}/votes`) and withdrawal (`DELETE /api/complaints/{id}/votes`)
-  - Voted complaints tracking (`GET /api/complaints/voted`, including historical `RESOLVED`/`CLOSED`)
-  - `voteCount` and `affectedUserCount` (`voteCount + 1`) on `ComplaintResponse`
-  - `?sort=newest|most-voted` on `GET /api/department/complaints` and `GET /api/admin/complaints`
+- **Phase 6:** Privacy-safe complaint discovery (`GET /api/complaints/discover`), Same Issue voting (`POST /api/complaints/{id}/votes`), vote withdrawal (`DELETE /api/complaints/{id}/votes`), voted tracking (`GET /api/complaints/voted`), `voteCount`/`affectedUserCount` on `ComplaintResponse`, `?sort=newest|most-voted`
+- **Phase 7:**
+  - Complaint resolution (`PUT /api/department/complaints/{id}/resolve`, `multipart/form-data`, `IN_PROGRESS -> RESOLVED`)
+  - Mandatory `resolutionNote` and JPEG/PNG after-photo stored in `uploads/complaints/after/`
+  - Authorized after-photo retrieval (`GET /api/complaints/{id}/after-photo`)
+  - `afterPhotoUrl`, `resolutionNote`, and `resolvedAt` in `ComplaintResponse`
 
 ### Planned (Future Phases — Not Yet Implemented)
-- 48-hour automatic escalation scheduler
-- Resolution proof (after-photo) & reporter confirmation/reopening
-- Frontend authentication pages, complaint forms, and dashboards
+- 48-hour automatic escalation scheduler (Phase 8)
+- Reporter confirmation (`CLOSED`) and reopening (`REOPENED`) (Phase 9)
+- Frontend authentication pages, complaint forms, and dashboards (Phase 10+)
 
 ---
 
@@ -37,6 +37,7 @@ InfraResolve is a role-based infrastructure issue tracking and resolution platfo
 - [docs/complaint-management-design.md](docs/complaint-management-design.md) — Complaint APIs, photo validation, rollback cleanup
 - [docs/department-assignment-design.md](docs/department-assignment-design.md) — Automatic assignment, acknowledgment, expected resolution, concurrency locking
 - [docs/same-issue-voting-design.md](docs/same-issue-voting-design.md) — Discovery, Same Issue voting, privacy rules, and vote-based sorting
+- [docs/complaint-resolution-design.md](docs/complaint-resolution-design.md) — Complaint resolution, after-photo storage, and post-resolution behavior
 
 ---
 
