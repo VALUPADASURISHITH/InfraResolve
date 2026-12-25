@@ -15,101 +15,67 @@ In campuses and large organizations, infrastructure problems (such as broken cla
 - Delayed responses with no automatic escalation
 - No photographic proof of resolution or reporter confirmation
 
-InfraResolve aims to provide a structured, transparent workflow from issue reporting to verified resolution.
+InfraResolve provides a structured, transparent workflow from issue reporting to verified resolution.
 
 ---
 
 ## Current Development Phase & Implementation Status
 
-**Current Phase:** Phase 1 — Project Initialization
+**Current Phase:** Phase 2 — Database Design and Persistence Layer
 
-### Implemented (Phase 1)
-- Monorepo folder structure (`backend/` and `frontend/`)
-- Spring Boot 3.5.16 backend initialized with Java 25 and Maven Wrapper (`mvnw` / `mvnw.cmd`)
-- PostgreSQL 18 datasource configuration via environment variables
-- Health check REST endpoint (`GET /api/health`)
-- Automated `MockMvc` controller test (`HealthControllerTest`) and Spring context test (`InfraResolveApplicationTests`)
-- React 19 + Vite (JavaScript) frontend with a landing page and **Check Backend Connection** button
-- Vite development proxy forwarding `/api/*` requests to `http://localhost:8080`
+### Implemented (Phase 1 & Phase 2)
+- Monorepo folder structure (`backend/`, `frontend/`, `docs/`)
+- Spring Boot 3.5.16 backend with Java 25 and Maven Wrapper (`mvnw` / `mvnw.cmd`)
+- Health check REST endpoint (`GET /api/health`) and `MockMvc` test
+- React 19 + Vite 8 frontend with landing page, connection check button, and Vite `/api` proxy
+- PostgreSQL 18 schema (`backend/src/main/resources/db/schema.sql`) with 6 core tables, constraints, and indexes
+- Idempotent reference data seed (`backend/src/main/resources/db/seed.sql`) for 5 departments and 10 categories
+- Java enums (`Role`, `ComplaintStatus`, `ComplaintPriority`, `ComplaintAction`)
+- JPA entities (`Department`, `User`, `Category`, `Complaint`, `ComplaintVote`, `ComplaintHistory`)
+- Spring Data JPA repositories with derived query methods
+- Hibernate schema validation (`spring.jpa.hibernate.ddl-auto=validate`)
+- Isolated PostgreSQL persistence integration tests (`infraresolve_test`)
 
 ### Planned (Future Phases — Not Yet Implemented)
-1. Student/staff, department official, and admin roles (authentication & authorization)
-2. Complaint reporting with location, category, and photo upload
-3. "Same Issue" voting to reduce duplicate complaints
+1. Student/staff, department official, and admin authentication & authorization (Spring Security / JWT)
+2. Complaint reporting REST APIs with photo upload
+3. "Same Issue" voting business rules
 4. Automatic department assignment based on category
-5. Expected resolution date tracking
-6. Automatic escalation after 48 hours without response
-7. Resolution proof through after-photo upload
-8. Reporter confirmation or complaint reopening
-9. Complete complaint status history
+5. Expected resolution date management
+6. Automatic escalation scheduler after 48 hours without response
+7. Resolution proof (after-photo) & reporter confirmation/reopening
+8. Complete complaint history APIs & frontend dashboards
+
+---
+
+## Database Architecture & Tables
+
+InfraResolve uses six core PostgreSQL tables (see [docs/database-design.md](docs/database-design.md) for full details and ER diagram):
+
+| Table | Purpose | Key Relationships |
+|---|---|---|
+| `departments` | Responsible maintenance/support departments | Referenced by `users`, `categories`, `complaints` |
+| `users` | Students, staff, department officials, admins | Optional FK `department_id -> departments.id` (required for `DEPARTMENT_OFFICIAL`) |
+| `categories` | Issue categories mapped to default departments | Required FK `department_id -> departments.id` |
+| `complaints` | Reported issues, status, priority, photo paths, timestamps | FKs to `users.id` (`reporter_id`), `categories.id`, `departments.id` |
+| `complaint_votes` | "Same Issue" duplicate-prevention votes | FKs to `complaints.id`, `users.id`; unique `(complaint_id, user_id)` |
+| `complaint_history` | Append-only timeline of complaint actions | FKs to `complaints.id`, nullable `users.id` (`actor_id` is `NULL` for system actions) |
+
+### Enums (`com.infraresolve.enums`)
+- **`Role`**: `STUDENT`, `STAFF`, `DEPARTMENT_OFFICIAL`, `ADMIN`
+- **`ComplaintStatus`**: `REPORTED`, `ASSIGNED`, `IN_PROGRESS`, `RESOLVED`, `CLOSED`, `REOPENED`
+- **`ComplaintPriority`**: `LOW`, `MEDIUM`, `HIGH`
+- **`ComplaintAction`**: `REPORTED`, `ASSIGNED`, `ACKNOWLEDGED`, `STATUS_CHANGED`, `EXPECTED_DATE_UPDATED`, `PRIORITY_CHANGED`, `ESCALATED`, `RESOLVED`, `CLOSED`, `REOPENED`
 
 ---
 
 ## Technology Stack
 
-- **Backend:** Java 25.0.1 LTS, Spring Boot 3.5.16 (Spring Web, Spring Data JPA, Validation, DevTools)
+- **Backend:** Java 25.0.1 LTS, Spring Boot 3.5.16 (Spring Web, Spring Data JPA, Hibernate ORM, Validation, DevTools)
 - **Build Tool:** Maven Wrapper (`mvnw.cmd` / `mvnw`, Apache Maven 3.10.2)
 - **Database:** PostgreSQL 18
 - **Frontend:** React 19 (JavaScript), Vite 8, CSS, Fetch API
 - **Version Control:** Git & GitHub
-
----
-
-## Layered Monolithic Architecture
-
-The backend follows a clean layered monolithic architecture under `com.infraresolve`:
-
-- `controller` — Handles HTTP requests and returns JSON responses
-- `service` — Business logic (planned for upcoming phases)
-- `repository` — Database access via Spring Data JPA (planned for upcoming phases)
-- `entity` — JPA entities mapped to PostgreSQL tables (planned for upcoming phases)
-- `dto` — Request/response data transfer objects (planned for upcoming phases)
-- `config` — Application configuration (planned for upcoming phases)
-- `exception` — Centralized exception handling (planned for upcoming phases)
-
----
-
-## Project Folder Structure
-
-```text
-InfraResolve/
-├── backend/
-│   ├── .mvn/wrapper/
-│   ├── src/
-│   │   ├── main/
-│   │   │   ├── java/com/infraresolve/
-│   │   │   │   ├── config/
-│   │   │   │   ├── controller/
-│   │   │   │   │   └── HealthController.java
-│   │   │   │   ├── dto/
-│   │   │   │   ├── entity/
-│   │   │   │   ├── exception/
-│   │   │   │   ├── repository/
-│   │   │   │   ├── service/
-│   │   │   │   └── InfraResolveApplication.java
-│   │   │   └── resources/
-│   │   │       └── application.properties
-│   │   └── test/
-│   │       └── java/com/infraresolve/
-│   │           ├── controller/
-│   │           │   └── HealthControllerTest.java
-│   │           └── InfraResolveApplicationTests.java
-│   ├── mvnw
-│   ├── mvnw.cmd
-│   └── pom.xml
-├── frontend/
-│   ├── src/
-│   │   ├── App.css
-│   │   ├── App.jsx
-│   │   ├── index.css
-│   │   └── main.jsx
-│   ├── index.html
-│   ├── package.json
-│   ├── package-lock.json
-│   └── vite.config.js
-├── .gitignore
-└── README.md
-```
 
 ---
 
@@ -120,26 +86,31 @@ InfraResolve/
 - **PostgreSQL 18** (running on `localhost:5432`)
 - **Git**
 
-*(Global Maven installation is not required; use the included Maven Wrapper.)*
-
 ---
 
-## PostgreSQL Database Setup
+## PostgreSQL Setup (Schema, Seed & Test Database)
 
 1. Ensure the `postgresql-x64-18` service is running on `localhost:5432`.
-2. Create the database if it does not already exist:
+2. Create the development and test databases (if not already present):
    ```sql
    CREATE DATABASE infraresolve;
+   CREATE DATABASE infraresolve_test;
    ```
-3. Do not create tables manually; schema management will be introduced in later phases.
+3. Apply the schema once to **both** databases (`infraresolve` and `infraresolve_test`) using **pgAdmin 4** (Query Tool) or `psql`:
+   ```powershell
+   & "C:\Program Files\PostgreSQL\18\bin\psql.exe" -h localhost -p 5432 -U postgres -d infraresolve -f backend/src/main/resources/db/schema.sql
+   & "C:\Program Files\PostgreSQL\18\bin\psql.exe" -h localhost -p 5432 -U postgres -d infraresolve_test -f backend/src/main/resources/db/schema.sql
+   ```
+4. Load initial reference data (`5` departments, `10` categories) into `infraresolve` (and optionally `infraresolve_test`):
+   ```powershell
+   & "C:\Program Files\PostgreSQL\18\bin\psql.exe" -h localhost -p 5432 -U postgres -d infraresolve -f backend/src/main/resources/db/seed.sql
+   ```
 
 ---
 
 ## Environment Variable Configuration
 
-Database credentials are never hardcoded in `application.properties`. Set these environment variables in your terminal before running or testing the backend:
-
-In Windows PowerShell (prompting securely without echoing your password):
+Database credentials are never hardcoded. Set them securely in Windows PowerShell before running or testing the backend:
 
 ```powershell
 $env:DB_USERNAME = "postgres"
@@ -149,21 +120,15 @@ $env:DB_PASSWORD = $cred.GetNetworkCredential().Password
 
 ---
 
-## Running the Backend (Windows)
-
-```powershell
-cd backend
-.\mvnw.cmd spring-boot:run
-```
-
-The backend starts on `http://localhost:8080`.
-
-To run backend tests:
+## Running & Testing the Backend (Windows)
 
 ```powershell
 cd backend
 .\mvnw.cmd test
+.\mvnw.cmd spring-boot:run
 ```
+
+The backend runs on `http://localhost:8080` and validates entity mappings against PostgreSQL on startup (`spring.jpa.hibernate.ddl-auto=validate`).
 
 ---
 
@@ -175,36 +140,20 @@ npm install
 npm run dev
 ```
 
-The frontend starts on `http://localhost:5173`. In local development, Vite proxies `/api/*` requests to `http://localhost:8080`.
+The frontend runs on `http://localhost:5173` and proxies `/api/*` requests to `http://localhost:8080` during local development.
 
 ---
 
 ## Testing the Health REST API
 
-With the backend running on port `8080`:
+```powershell
+Invoke-RestMethod http://localhost:8080/api/health
+```
 
-- **Browser / curl / PowerShell:**
-  ```powershell
-  Invoke-RestMethod http://localhost:8080/api/health
-  ```
-- **Expected HTTP Status:** `200 OK`
-- **Expected JSON Response:**
-  ```json
-  {
-    "status": "UP",
-    "message": "InfraResolve backend is running"
-  }
-  ```
-
-*(Note: `/api/health` verifies backend availability; it is not a full database health monitoring endpoint.)*
-
----
-
-## Importing into Spring Tool Suite (STS)
-
-1. Open **Spring Tool Suite (STS)**.
-2. Go to **File → Import → Maven → Existing Maven Projects**.
-3. Browse to `InfraResolve/backend` and select it.
-4. Confirm `pom.xml` is checked and click **Finish**.
-5. Ensure STS uses **JDK 25** (`Window → Preferences → Java → Installed JREs`).
-6. Set `DB_USERNAME` and `DB_PASSWORD` in the Run Configuration's **Environment** tab before launching `InfraResolveApplication`.
+Expected response (`200 OK`):
+```json
+{
+  "status": "UP",
+  "message": "InfraResolve backend is running"
+}
+```
