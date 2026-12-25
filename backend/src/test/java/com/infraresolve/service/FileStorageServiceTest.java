@@ -64,6 +64,19 @@ class FileStorageServiceTest {
         assertThat(pngRel).startsWith("complaints/before/").endsWith(".png");
         StoredPhoto loadedPng = service.loadPhoto(pngRel);
         assertThat(loadedPng.mediaType().toString()).isEqualTo("image/png");
+
+        MockMultipartFile afterJpeg = new MockMultipartFile(
+                "photo", "repaired.jpg", "image/jpeg", createImageBytes("jpg", 14, 14));
+        String afterJpegRel = service.storeAfterPhoto(afterJpeg);
+        assertThat(afterJpegRel).startsWith("complaints/after/").endsWith(".jpg");
+        assertThat(Files.exists(tempDir.resolve(afterJpegRel))).isTrue();
+        assertThat(service.loadPhoto(afterJpegRel).mediaType().toString()).isEqualTo("image/jpeg");
+
+        MockMultipartFile afterPng = new MockMultipartFile(
+                "photo", "repaired.png", "image/png", createImageBytes("png", 14, 14));
+        String afterPngRel = service.storeAfterPhoto(afterPng);
+        assertThat(afterPngRel).startsWith("complaints/after/").endsWith(".png");
+        assertThat(service.loadPhoto(afterPngRel).mediaType().toString()).isEqualTo("image/png");
     }
 
     @Test
@@ -156,6 +169,14 @@ class FileStorageServiceTest {
         Path existingPath = tempDir.resolve(existingRel);
         assertThat(Files.exists(existingPath)).isTrue();
         assertThat(Files.readAllBytes(existingPath)).isEqualTo(originalBytes);
+
+        // Also verify after-photo directory collision protection
+        String afterExistingRel = service.writeBytesToDir(originalBytes, "after-collision.jpg", "complaints/after");
+        assertThatThrownBy(() -> service.writeBytesToDir(newBytes, "after-collision.jpg", "complaints/after"))
+                .isInstanceOf(FileStorageException.class);
+        Path afterExistingPath = tempDir.resolve(afterExistingRel);
+        assertThat(Files.exists(afterExistingPath)).isTrue();
+        assertThat(Files.readAllBytes(afterExistingPath)).isEqualTo(originalBytes);
     }
 
     @Test
