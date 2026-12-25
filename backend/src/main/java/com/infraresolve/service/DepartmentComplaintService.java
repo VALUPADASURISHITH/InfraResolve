@@ -1,6 +1,7 @@
 package com.infraresolve.service;
 
 import com.infraresolve.dto.ComplaintResponse;
+import com.infraresolve.dto.ResolveComplaintRequest;
 import com.infraresolve.dto.UpdateExpectedResolutionRequest;
 import com.infraresolve.entity.Complaint;
 import com.infraresolve.entity.ComplaintHistory;
@@ -20,6 +21,9 @@ import java.util.Locale;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.web.multipart.MultipartFile;
 
 @Service
 public class DepartmentComplaintService {
@@ -28,16 +32,19 @@ public class DepartmentComplaintService {
     private final ComplaintHistoryRepository complaintHistoryRepository;
     private final UserRepository userRepository;
     private final ComplaintVoteService complaintVoteService;
+    private final FileStorageService fileStorageService;
 
     public DepartmentComplaintService(
             ComplaintRepository complaintRepository,
             ComplaintHistoryRepository complaintHistoryRepository,
             UserRepository userRepository,
-            ComplaintVoteService complaintVoteService) {
+            ComplaintVoteService complaintVoteService,
+            FileStorageService fileStorageService) {
         this.complaintRepository = complaintRepository;
         this.complaintHistoryRepository = complaintHistoryRepository;
         this.userRepository = userRepository;
         this.complaintVoteService = complaintVoteService;
+        this.fileStorageService = fileStorageService;
     }
 
     @Transactional(readOnly = true)
@@ -116,6 +123,56 @@ public class DepartmentComplaintService {
                 ComplaintStatus.IN_PROGRESS,
                 ComplaintStatus.IN_PROGRESS,
                 note
+        );
+        complaintHistoryRepository.saveAndFlush(history);
+
+        return ComplaintResponse.from(saved, complaintVoteService.getVoteCount(saved.getId()));
+    }
+
+    @Transactional
+    public ComplaintResponse resolveComplaint(
+            Long complaintId,
+            ResolveComplaintRequest request,
+            MultipartFile photo,
+            String officialEmail) {
+        User official = loadActiveOfficialWithActiveDepartment(officialEmail);
+        Complaint complaint = complaintRepository.findByIdForUpdate(complaintId)
+                .orElseThrow(() -> new ResourceNotFoundException("Complaint not found"));
+
+        verifyDepartmentAccess(complaint, official.getDepartment());
+
+        if (complaint.getStatus() != ComplaintStatus.IN_PROGRESS) {
+            throw new ConflictException("Only IN_PROGRESS complaints can be resolved");
+        }
+
+        String trimmedNote = request.getResolutionNote().trim();
+        String storedAfterPath = fileStorageService.storeAfterPhoto(photo);
+
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCompletion(int status) {
+                    if (status != STATUS_COMMITTED) {
+                        fileStorageService.deletePhoto(storedAfterPath);
+                    }
+                }
+            });
+        }
+
+        complaint.setStatus(ComplaintStatus.RESOLVED);
+        complaint.setAfterPhotoPath(storedAfterPath);
+        complaint.setResolutionNote(trimmedNote);
+        complaint.setResolvedAt(Instant.now());
+
+        Complaint saved = complaintRepository.saveAndFlush(complaint);
+
+        ComplaintHistory history = new ComplaintHistory(
+                saved,
+                official,
+                ComplaintAction.RESOLVED,
+                ComplaintStatus.IN_PROGRESS,
+                ComplaintStatus.RESOLVED,
+                trimmedNote
         );
         complaintHistoryRepository.saveAndFlush(history);
 

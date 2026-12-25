@@ -184,6 +184,16 @@ public class ComplaintService {
     }
 
     @Transactional(readOnly = true)
+    public StoredPhoto getAfterPhoto(Long complaintId, String userEmail) {
+        User currentUser = loadActiveUser(userEmail);
+        Complaint complaint = findAccessibleComplaint(complaintId, currentUser);
+        if (complaint.getAfterPhotoPath() == null || complaint.getAfterPhotoPath().isBlank()) {
+            throw new ResourceNotFoundException("After-photo not found");
+        }
+        return fileStorageService.loadPhoto(complaint.getAfterPhotoPath());
+    }
+
+    @Transactional(readOnly = true)
     public List<ComplaintHistoryResponse> getComplaintHistory(Long complaintId, String userEmail) {
         User currentUser = loadActiveUser(userEmail);
         Complaint complaint = findAccessibleComplaint(complaintId, currentUser);

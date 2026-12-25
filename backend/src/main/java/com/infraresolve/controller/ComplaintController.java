@@ -102,8 +102,17 @@ public class ComplaintController {
     public ResponseEntity<Resource> getBeforePhoto(
             @PathVariable Long id,
             Authentication authentication) {
-        StoredPhoto storedPhoto = complaintService.getBeforePhoto(id, authentication.getName());
+        return buildPhotoResponse(complaintService.getBeforePhoto(id, authentication.getName()));
+    }
 
+    @GetMapping("/{id}/after-photo")
+    public ResponseEntity<Resource> getAfterPhoto(
+            @PathVariable Long id,
+            Authentication authentication) {
+        return buildPhotoResponse(complaintService.getAfterPhoto(id, authentication.getName()));
+    }
+
+    private ResponseEntity<Resource> buildPhotoResponse(StoredPhoto storedPhoto) {
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(storedPhoto.mediaType());
         headers.setContentDisposition(

@@ -22,6 +22,8 @@ public class ComplaintResponse {
     private final long voteCount;
     private final long affectedUserCount;
     private final String beforePhotoUrl;
+    private final String afterPhotoUrl;
+    private final String resolutionNote;
     private final Instant expectedResolutionAt;
     private final Instant firstResponseAt;
     private final Instant escalatedAt;
@@ -46,6 +48,8 @@ public class ComplaintResponse {
             long voteCount,
             long affectedUserCount,
             String beforePhotoUrl,
+            String afterPhotoUrl,
+            String resolutionNote,
             Instant expectedResolutionAt,
             Instant firstResponseAt,
             Instant escalatedAt,
@@ -68,6 +72,8 @@ public class ComplaintResponse {
         this.voteCount = voteCount;
         this.affectedUserCount = affectedUserCount;
         this.beforePhotoUrl = beforePhotoUrl;
+        this.afterPhotoUrl = afterPhotoUrl;
+        this.resolutionNote = resolutionNote;
         this.expectedResolutionAt = expectedResolutionAt;
         this.firstResponseAt = firstResponseAt;
         this.escalatedAt = escalatedAt;
@@ -84,6 +90,9 @@ public class ComplaintResponse {
     public static ComplaintResponse from(Complaint complaint, long voteCount) {
         Long deptId = complaint.getDepartment() != null ? complaint.getDepartment().getId() : null;
         String deptName = complaint.getDepartment() != null ? complaint.getDepartment().getName() : null;
+        String afterUrl = complaint.getAfterPhotoPath() != null
+                ? "/api/complaints/" + complaint.getId() + "/after-photo"
+                : null;
         return new ComplaintResponse(
                 complaint.getId(),
                 complaint.getTitle(),
@@ -100,6 +109,8 @@ public class ComplaintResponse {
                 voteCount,
                 voteCount + 1L,
                 "/api/complaints/" + complaint.getId() + "/photo",
+                afterUrl,
+                complaint.getResolutionNote(),
                 complaint.getExpectedResolutionAt(),
                 complaint.getFirstResponseAt(),
                 complaint.getEscalatedAt(),
@@ -168,6 +179,14 @@ public class ComplaintResponse {
 
     public String getBeforePhotoUrl() {
         return beforePhotoUrl;
+    }
+
+    public String getAfterPhotoUrl() {
+        return afterPhotoUrl;
+    }
+
+    public String getResolutionNote() {
+        return resolutionNote;
     }
 
     public Instant getExpectedResolutionAt() {
