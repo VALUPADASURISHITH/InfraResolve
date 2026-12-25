@@ -220,6 +220,27 @@ public class ComplaintService {
         return complaintVoteService.sortAndMapResponses(complaints, sort);
     }
 
+    @Transactional(readOnly = true)
+    public List<ComplaintResponse> listEscalatedComplaints(ComplaintStatus status, Long categoryId) {
+        if (categoryId != null && categoryId <= 0) {
+            throw new BadRequestException("categoryId must be a positive number");
+        }
+        List<Complaint> complaints;
+        if (status != null && categoryId != null) {
+            complaints = complaintRepository
+                    .findByEscalatedAtIsNotNullAndStatusAndCategoryIdOrderByEscalatedAtDescIdDesc(status, categoryId);
+        } else if (status != null) {
+            complaints = complaintRepository
+                    .findByEscalatedAtIsNotNullAndStatusOrderByEscalatedAtDescIdDesc(status);
+        } else if (categoryId != null) {
+            complaints = complaintRepository
+                    .findByEscalatedAtIsNotNullAndCategoryIdOrderByEscalatedAtDescIdDesc(categoryId);
+        } else {
+            complaints = complaintRepository.findByEscalatedAtIsNotNullOrderByEscalatedAtDescIdDesc();
+        }
+        return complaintVoteService.sortAndMapResponses(complaints, "newest");
+    }
+
     private User loadActiveUser(String email) {
         String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
         User user = userRepository.findByEmail(normalizedEmail)
