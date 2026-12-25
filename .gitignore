@@ -46,3 +46,7 @@ Thumbs.db
 
 *.tmp
 *.bak
+
+# Runtime Uploads
+uploads/
+backend/uploads/
