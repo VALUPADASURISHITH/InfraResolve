@@ -2,7 +2,7 @@
 
 This document explains complaint resolution (`IN_PROGRESS -> RESOLVED`), after-photo storage/retrieval, rollback cleanup, concurrency protection, and post-resolution voting behavior implemented in **Phase 7**.
 
-> **Accountability Note:** Uploaded after-photos support transparency and accountability, but photographic evidence does not independently prove a repair was successful. Reporter confirmation (`RESOLVED -> CLOSED`) and reopening (`RESOLVED -> REOPENED`) will be implemented in Phase 9.
+> **Accountability Note:** Uploaded after-photos support transparency and accountability, and each `RESOLVED` history entry preserves its own `evidence_photo_path` (Phase 9). Reporter confirmation (`RESOLVED -> CLOSED`) and reopening (`RESOLVED -> REOPENED`) are documented in [reporter-verification-design.md](reporter-verification-design.md).
 
 ---
 

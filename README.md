@@ -8,9 +8,9 @@ InfraResolve is a role-based infrastructure issue tracking and resolution platfo
 
 ## Current Development Phase & Implementation Status
 
-**Current Phase:** Phase 8 — Automatic 48-Hour Escalation
+**Current Phase:** Phase 9 — Reporter Verification, Complaint Reopening and History
 
-### Implemented (Phases 1–8)
+### Implemented (Phases 1–9)
 - **Phase 1:** Spring Boot 3.5.16 backend (Java 25, Maven Wrapper), React 19 + Vite 8 frontend with `/api` dev proxy, `GET /api/health`
 - **Phase 2:** PostgreSQL 18 schema (`schema.sql`), reference seed data (`seed.sql` for 5 departments and 10 categories), 4 enums, 6 JPA entities, 6 Spring Data JPA repositories, Hibernate `ddl-auto=validate`, isolated `infraresolve_test` persistence tests
 - **Phase 3:** Session-based Spring Security authentication (`JSESSIONID`), BCrypt (strength 12), CSRF protection (`X-CSRF-TOKEN`), `/api/auth/*`, `/api/admin/users*`, `/api/admin/departments`, `ActiveUserValidationFilter`, opt-in `AdminBootstrap`
@@ -23,8 +23,13 @@ InfraResolve is a role-based infrastructure issue tracking and resolution platfo
   - Per-complaint transactions with pessimistic locking (`findByIdForUpdate`) and batch limit of 100
   - Administrator escalated complaints endpoint (`GET /api/admin/complaints/escalated`) with optional `status` and `categoryId` filters
 
+- **Phase 9:**
+  - Reporter confirmation (`PUT /api/complaints/{id}/confirm`, `RESOLVED -> CLOSED`, terminal)
+  - Reporter reopening (`PUT /api/complaints/{id}/reopen`, `RESOLVED -> REOPENED`, mandatory trimmed `reason`)
+  - Reopened acknowledgment (`PUT /api/department/complaints/{id}/acknowledge`, `REOPENED -> IN_PROGRESS`, preserving `firstResponseAt` and `escalatedAt`)
+  - Historical repair evidence (`complaint_history.evidence_photo_path`, `GET /api/complaints/{id}/history/{historyId}/photo`, `evidencePhotoUrl` in `ComplaintHistoryResponse`)
+
 ### Planned (Future Phases — Not Yet Implemented)
-- Reporter confirmation (`CLOSED`) and reopening (`REOPENED`) (Phase 9)
 - Frontend authentication pages, complaint forms, and dashboards (Phase 10+)
 
 ---
@@ -38,6 +43,7 @@ InfraResolve is a role-based infrastructure issue tracking and resolution platfo
 - [docs/same-issue-voting-design.md](docs/same-issue-voting-design.md) — Discovery, Same Issue voting, privacy rules, and vote-based sorting
 - [docs/complaint-resolution-design.md](docs/complaint-resolution-design.md) — Complaint resolution, after-photo storage, and post-resolution behavior
 - [docs/automatic-escalation-design.md](docs/automatic-escalation-design.md) — 48-hour escalation rules, Spring Scheduler, locking, and admin tracking
+- [docs/reporter-verification-design.md](docs/reporter-verification-design.md) — Confirmation, reopening, multiple repair attempts, and historical photo access
 
 ---
 

@@ -47,7 +47,7 @@ All `/api/department/**` endpoints require `ROLE_DEPARTMENT_OFFICIAL`, an active
 | Method & Path | Purpose | Rules & Status Codes |
 |---|---|---|
 | `GET /api/department/complaints` | List official's department complaints | Newest first (`createdAt DESC, id DESC`); optional `?status=...` (`400` if invalid) |
-| `PUT /api/department/complaints/{id}/acknowledge` | Acknowledge `ASSIGNED` complaint | Uses `findByIdForUpdate`; `ASSIGNED -> IN_PROGRESS`; sets `firstResponseAt`; `409` if already acknowledged |
+| `PUT /api/department/complaints/{id}/acknowledge` | Acknowledge `ASSIGNED` or `REOPENED` complaint | Uses `findByIdForUpdate`; transitions to `IN_PROGRESS`; sets `firstResponseAt` only when `ASSIGNED` (`null`); preserves `firstResponseAt` and `escalatedAt` when `REOPENED`; `409` if already `IN_PROGRESS` |
 | `PUT /api/department/complaints/{id}/expected-resolution` | Set/update `expectedResolutionAt` | Uses `findByIdForUpdate`; `IN_PROGRESS` only (`409` otherwise); `@Future` UTC timestamp (`400` if missing/past); records old & new dates in history |
 
 ---

@@ -151,6 +151,7 @@ Append-only audit trail of every complaint event.
 - `action`: `ComplaintAction` string (`REPORTED`, `ASSIGNED`, `ACKNOWLEDGED`, `STATUS_CHANGED`, `EXPECTED_DATE_UPDATED`, `PRIORITY_CHANGED`, `ESCALATED`, `RESOLVED`, `CLOSED`, `REOPENED`).
 - `old_status`, `new_status`: Nullable `ComplaintStatus` strings.
 - `note`: Optional explanation text.
+- `evidence_photo_path`: Nullable `VARCHAR(500)` relative photo path populated only on `RESOLVED` history entries to preserve per-attempt repair evidence (added in Phase 9 via `phase-09-historical-evidence.sql`).
 - `created_at`: UTC timestamp.
 
 ---
