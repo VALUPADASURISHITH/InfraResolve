@@ -7,6 +7,7 @@ import com.infraresolve.dto.UpdateComplaintRequest;
 import com.infraresolve.entity.Category;
 import com.infraresolve.entity.Complaint;
 import com.infraresolve.entity.ComplaintHistory;
+import com.infraresolve.entity.Department;
 import com.infraresolve.entity.User;
 import com.infraresolve.enums.ComplaintAction;
 import com.infraresolve.enums.ComplaintPriority;
@@ -62,6 +63,11 @@ public class ComplaintService {
         }
 
         Category category = loadActiveCategory(request.getCategoryId());
+        Department mappedDepartment = category.getDepartment();
+        if (mappedDepartment == null || !mappedDepartment.isActive()) {
+            throw new ConflictException("Responsible department is currently inactive");
+        }
+
         String storedPath = fileStorageService.storeBeforePhoto(photo);
 
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
@@ -89,7 +95,7 @@ public class ComplaintService {
 
         Complaint savedComplaint = complaintRepository.saveAndFlush(complaint);
 
-        ComplaintHistory initialHistory = new ComplaintHistory(
+        ComplaintHistory reportedHistory = new ComplaintHistory(
                 savedComplaint,
                 reporter,
                 ComplaintAction.REPORTED,
@@ -97,7 +103,21 @@ public class ComplaintService {
                 ComplaintStatus.REPORTED,
                 "Complaint reported."
         );
-        complaintHistoryRepository.saveAndFlush(initialHistory);
+        complaintHistoryRepository.saveAndFlush(reportedHistory);
+
+        savedComplaint.setDepartment(mappedDepartment);
+        savedComplaint.setStatus(ComplaintStatus.ASSIGNED);
+        savedComplaint = complaintRepository.saveAndFlush(savedComplaint);
+
+        ComplaintHistory assignedHistory = new ComplaintHistory(
+                savedComplaint,
+                null,
+                ComplaintAction.ASSIGNED,
+                ComplaintStatus.REPORTED,
+                ComplaintStatus.ASSIGNED,
+                "Automatically assigned to the responsible department."
+        );
+        complaintHistoryRepository.saveAndFlush(assignedHistory);
 
         return ComplaintResponse.from(savedComplaint);
     }
@@ -225,8 +245,10 @@ public class ComplaintService {
             throw new ResourceNotFoundException("Complaint not found");
         }
         if (role == Role.DEPARTMENT_OFFICIAL) {
-            if (currentUser.getDepartment() != null
-                    && complaint.getDepartment() != null
+            if (currentUser.getDepartment() == null || !currentUser.getDepartment().isActive()) {
+                throw new ConflictException("Assigned department is inactive or missing");
+            }
+            if (complaint.getDepartment() != null
                     && complaint.getDepartment().getId().equals(currentUser.getDepartment().getId())) {
                 return complaint;
             }

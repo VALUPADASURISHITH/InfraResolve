@@ -10,6 +10,7 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -59,8 +60,11 @@ public class FileStorageService {
         }
 
         ValidatedImage validated = validateAndReencode(photo);
-
         String filename = UUID.randomUUID() + validated.extension();
+        return writeBytesToBeforeDir(validated.bytes(), filename);
+    }
+
+    String writeBytesToBeforeDir(byte[] bytes, String filename) {
         String relativePath = BEFORE_SUBDIR + "/" + filename;
 
         try {
@@ -82,7 +86,9 @@ public class FileStorageService {
             }
 
             try {
-                Files.write(targetFile, validated.bytes(), StandardOpenOption.CREATE_NEW);
+                Files.write(targetFile, bytes, StandardOpenOption.CREATE_NEW);
+            } catch (FileAlreadyExistsException existsEx) {
+                throw existsEx;
             } catch (IOException writeEx) {
                 try {
                     Files.deleteIfExists(targetFile);
