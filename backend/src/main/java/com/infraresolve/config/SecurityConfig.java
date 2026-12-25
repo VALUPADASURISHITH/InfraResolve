@@ -130,6 +130,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/complaints/my").hasAnyRole("STUDENT", "STAFF")
                         .requestMatchers(HttpMethod.PUT, "/api/complaints/*").hasAnyRole("STUDENT", "STAFF")
                         .requestMatchers(HttpMethod.GET, "/api/complaints/**").authenticated()
+                        .requestMatchers("/api/department/**").hasRole("DEPARTMENT_OFFICIAL")
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated()
                 )

@@ -20,6 +20,10 @@ public interface ComplaintRepository extends JpaRepository<Complaint, Long> {
 
     List<Complaint> findByDepartmentId(Long departmentId);
 
+    List<Complaint> findByDepartmentIdOrderByCreatedAtDescIdDesc(Long departmentId);
+
+    List<Complaint> findByDepartmentIdAndStatusOrderByCreatedAtDescIdDesc(Long departmentId, ComplaintStatus status);
+
     List<Complaint> findByStatus(ComplaintStatus status);
 
     List<Complaint> findAllByOrderByCreatedAtDescIdDesc();

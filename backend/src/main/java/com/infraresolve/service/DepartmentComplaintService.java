@@ -1,0 +1,144 @@
+package com.infraresolve.service;
+
+import com.infraresolve.dto.ComplaintResponse;
+import com.infraresolve.dto.UpdateExpectedResolutionRequest;
+import com.infraresolve.entity.Complaint;
+import com.infraresolve.entity.ComplaintHistory;
+import com.infraresolve.entity.Department;
+import com.infraresolve.entity.User;
+import com.infraresolve.enums.ComplaintAction;
+import com.infraresolve.enums.ComplaintStatus;
+import com.infraresolve.enums.Role;
+import com.infraresolve.exception.ConflictException;
+import com.infraresolve.exception.ResourceNotFoundException;
+import com.infraresolve.repository.ComplaintHistoryRepository;
+import com.infraresolve.repository.ComplaintRepository;
+import com.infraresolve.repository.UserRepository;
+import java.time.Instant;
+import java.util.List;
+import java.util.Locale;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class DepartmentComplaintService {
+
+    private final ComplaintRepository complaintRepository;
+    private final ComplaintHistoryRepository complaintHistoryRepository;
+    private final UserRepository userRepository;
+
+    public DepartmentComplaintService(
+            ComplaintRepository complaintRepository,
+            ComplaintHistoryRepository complaintHistoryRepository,
+            UserRepository userRepository) {
+        this.complaintRepository = complaintRepository;
+        this.complaintHistoryRepository = complaintHistoryRepository;
+        this.userRepository = userRepository;
+    }
+
+    @Transactional(readOnly = true)
+    public List<ComplaintResponse> listDepartmentComplaints(String officialEmail, ComplaintStatus status) {
+        User official = loadActiveOfficialWithActiveDepartment(officialEmail);
+        Long departmentId = official.getDepartment().getId();
+
+        List<Complaint> complaints = status == null
+                ? complaintRepository.findByDepartmentIdOrderByCreatedAtDescIdDesc(departmentId)
+                : complaintRepository.findByDepartmentIdAndStatusOrderByCreatedAtDescIdDesc(departmentId, status);
+
+        return complaints.stream()
+                .map(ComplaintResponse::from)
+                .toList();
+    }
+
+    @Transactional
+    public ComplaintResponse acknowledgeComplaint(Long complaintId, String officialEmail) {
+        User official = loadActiveOfficialWithActiveDepartment(officialEmail);
+        Complaint complaint = complaintRepository.findByIdForUpdate(complaintId)
+                .orElseThrow(() -> new ResourceNotFoundException("Complaint not found"));
+
+        verifyDepartmentAccess(complaint, official.getDepartment());
+
+        if (complaint.getStatus() != ComplaintStatus.ASSIGNED || complaint.getFirstResponseAt() != null) {
+            throw new ConflictException("Complaint cannot be acknowledged in its current state");
+        }
+
+        complaint.setFirstResponseAt(Instant.now());
+        complaint.setStatus(ComplaintStatus.IN_PROGRESS);
+        Complaint saved = complaintRepository.saveAndFlush(complaint);
+
+        ComplaintHistory history = new ComplaintHistory(
+                saved,
+                official,
+                ComplaintAction.ACKNOWLEDGED,
+                ComplaintStatus.ASSIGNED,
+                ComplaintStatus.IN_PROGRESS,
+                "Complaint acknowledged by department official."
+        );
+        complaintHistoryRepository.saveAndFlush(history);
+
+        return ComplaintResponse.from(saved);
+    }
+
+    @Transactional
+    public ComplaintResponse updateExpectedResolution(
+            Long complaintId,
+            UpdateExpectedResolutionRequest request,
+            String officialEmail) {
+        User official = loadActiveOfficialWithActiveDepartment(officialEmail);
+        Complaint complaint = complaintRepository.findByIdForUpdate(complaintId)
+                .orElseThrow(() -> new ResourceNotFoundException("Complaint not found"));
+
+        verifyDepartmentAccess(complaint, official.getDepartment());
+
+        if (complaint.getStatus() != ComplaintStatus.IN_PROGRESS) {
+            throw new ConflictException("Expected resolution date can only be updated for IN_PROGRESS complaints");
+        }
+
+        Instant previousDate = complaint.getExpectedResolutionAt();
+        Instant newDate = request.getExpectedResolutionAt();
+
+        complaint.setExpectedResolutionAt(newDate);
+        Complaint saved = complaintRepository.saveAndFlush(complaint);
+
+        String note = previousDate == null
+                ? "Expected resolution date set to " + newDate + "."
+                : "Expected resolution date updated from " + previousDate + " to " + newDate + ".";
+
+        ComplaintHistory history = new ComplaintHistory(
+                saved,
+                official,
+                ComplaintAction.EXPECTED_DATE_UPDATED,
+                ComplaintStatus.IN_PROGRESS,
+                ComplaintStatus.IN_PROGRESS,
+                note
+        );
+        complaintHistoryRepository.saveAndFlush(history);
+
+        return ComplaintResponse.from(saved);
+    }
+
+    private User loadActiveOfficialWithActiveDepartment(String email) {
+        String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
+        User official = userRepository.findByEmail(normalizedEmail)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        if (!official.isActive()) {
+            throw new AccessDeniedException("Account is inactive");
+        }
+        if (official.getRole() != Role.DEPARTMENT_OFFICIAL) {
+            throw new AccessDeniedException("Only department officials can access this resource");
+        }
+        Department department = official.getDepartment();
+        if (department == null || !department.isActive()) {
+            throw new ConflictException("Assigned department is inactive or missing");
+        }
+        return official;
+    }
+
+    private void verifyDepartmentAccess(Complaint complaint, Department officialDepartment) {
+        if (complaint.getDepartment() == null
+                || !complaint.getDepartment().getId().equals(officialDepartment.getId())) {
+            throw new ResourceNotFoundException("Complaint not found");
+        }
+    }
+}
