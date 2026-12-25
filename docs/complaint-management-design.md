@@ -46,7 +46,7 @@ This document explains complaint creation, photo validation, local file storage,
 `ComplaintService.createComplaint` runs inside `@Transactional`:
 1. Validates user, category, and photo, then stores the photo on disk.
 2. Registers a `TransactionSynchronization` (`afterCompletion`).
-3. Saves the `Complaint` (`status = REPORTED`, `priority = MEDIUM`, `department = null`) and initial `ComplaintHistory` (`REPORTED`, `null -> REPORTED`, `"Complaint reported."`).
+3. Saves the `Complaint` (initially `REPORTED`, then automatically assigned to the category's active department with status `ASSIGNED` in Phase 5) and both initial `ComplaintHistory` entries (`REPORTED` and `ASSIGNED`).
 4. If either database save fails or the transaction fails to commit, `afterCompletion(status != STATUS_COMMITTED)` deletes the newly uploaded photo so orphan files are not left behind. *(Unexpected JVM/OS crashes between file write and DB commit can still leave orphan files because filesystem and DB are not a distributed transaction.)*
 
 ---
