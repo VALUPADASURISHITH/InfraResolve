@@ -125,6 +125,11 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.GET, "/api/health", "/api/auth/csrf").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/categories").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/complaints").hasAnyRole("STUDENT", "STAFF")
+                        .requestMatchers(HttpMethod.GET, "/api/complaints/my").hasAnyRole("STUDENT", "STAFF")
+                        .requestMatchers(HttpMethod.PUT, "/api/complaints/*").hasAnyRole("STUDENT", "STAFF")
+                        .requestMatchers(HttpMethod.GET, "/api/complaints/**").authenticated()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated()
                 )

@@ -1,0 +1,238 @@
+package com.infraresolve.service;
+
+import com.infraresolve.dto.ComplaintHistoryResponse;
+import com.infraresolve.dto.ComplaintResponse;
+import com.infraresolve.dto.CreateComplaintRequest;
+import com.infraresolve.dto.UpdateComplaintRequest;
+import com.infraresolve.entity.Category;
+import com.infraresolve.entity.Complaint;
+import com.infraresolve.entity.ComplaintHistory;
+import com.infraresolve.entity.User;
+import com.infraresolve.enums.ComplaintAction;
+import com.infraresolve.enums.ComplaintPriority;
+import com.infraresolve.enums.ComplaintStatus;
+import com.infraresolve.enums.Role;
+import com.infraresolve.exception.BadRequestException;
+import com.infraresolve.exception.ConflictException;
+import com.infraresolve.exception.ResourceNotFoundException;
+import com.infraresolve.repository.CategoryRepository;
+import com.infraresolve.repository.ComplaintHistoryRepository;
+import com.infraresolve.repository.ComplaintRepository;
+import com.infraresolve.repository.UserRepository;
+import com.infraresolve.service.FileStorageService.StoredPhoto;
+import java.util.List;
+import java.util.Locale;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.web.multipart.MultipartFile;
+
+@Service
+public class ComplaintService {
+
+    private final ComplaintRepository complaintRepository;
+    private final ComplaintHistoryRepository complaintHistoryRepository;
+    private final CategoryRepository categoryRepository;
+    private final UserRepository userRepository;
+    private final FileStorageService fileStorageService;
+
+    public ComplaintService(
+            ComplaintRepository complaintRepository,
+            ComplaintHistoryRepository complaintHistoryRepository,
+            CategoryRepository categoryRepository,
+            UserRepository userRepository,
+            FileStorageService fileStorageService) {
+        this.complaintRepository = complaintRepository;
+        this.complaintHistoryRepository = complaintHistoryRepository;
+        this.categoryRepository = categoryRepository;
+        this.userRepository = userRepository;
+        this.fileStorageService = fileStorageService;
+    }
+
+    @Transactional
+    public ComplaintResponse createComplaint(
+            CreateComplaintRequest request,
+            MultipartFile photo,
+            String reporterEmail) {
+        User reporter = loadActiveUser(reporterEmail);
+        if (reporter.getRole() != Role.STUDENT && reporter.getRole() != Role.STAFF) {
+            throw new AccessDeniedException("Only students and staff can report complaints");
+        }
+
+        Category category = loadActiveCategory(request.getCategoryId());
+        String storedPath = fileStorageService.storeBeforePhoto(photo);
+
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCompletion(int status) {
+                    if (status != STATUS_COMMITTED) {
+                        fileStorageService.deletePhoto(storedPath);
+                    }
+                }
+            });
+        }
+
+        Complaint complaint = new Complaint(
+                request.getTitle().trim(),
+                request.getDescription().trim(),
+                request.getLocation().trim(),
+                reporter,
+                category,
+                null,
+                storedPath
+        );
+        complaint.setStatus(ComplaintStatus.REPORTED);
+        complaint.setPriority(ComplaintPriority.MEDIUM);
+
+        Complaint savedComplaint = complaintRepository.saveAndFlush(complaint);
+
+        ComplaintHistory initialHistory = new ComplaintHistory(
+                savedComplaint,
+                reporter,
+                ComplaintAction.REPORTED,
+                null,
+                ComplaintStatus.REPORTED,
+                "Complaint reported."
+        );
+        complaintHistoryRepository.saveAndFlush(initialHistory);
+
+        return ComplaintResponse.from(savedComplaint);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ComplaintResponse> getMyComplaints(String reporterEmail, ComplaintStatus status) {
+        User reporter = loadActiveUser(reporterEmail);
+        List<Complaint> complaints = status == null
+                ? complaintRepository.findByReporterIdOrderByCreatedAtDescIdDesc(reporter.getId())
+                : complaintRepository.findByReporterIdAndStatusOrderByCreatedAtDescIdDesc(reporter.getId(), status);
+
+        return complaints.stream()
+                .map(ComplaintResponse::from)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public ComplaintResponse getComplaintDetails(Long complaintId, String userEmail) {
+        User currentUser = loadActiveUser(userEmail);
+        Complaint complaint = findAccessibleComplaint(complaintId, currentUser);
+        return ComplaintResponse.from(complaint);
+    }
+
+    @Transactional
+    public ComplaintResponse updateComplaint(
+            Long complaintId,
+            UpdateComplaintRequest request,
+            String reporterEmail) {
+        User reporter = loadActiveUser(reporterEmail);
+        if (reporter.getRole() != Role.STUDENT && reporter.getRole() != Role.STAFF) {
+            throw new AccessDeniedException("Only students and staff can edit their complaints");
+        }
+
+        Complaint complaint = complaintRepository.findByIdForUpdate(complaintId)
+                .orElseThrow(() -> new ResourceNotFoundException("Complaint not found"));
+
+        if (!complaint.getReporter().getId().equals(reporter.getId())) {
+            throw new ResourceNotFoundException("Complaint not found");
+        }
+
+        if (complaint.getStatus() != ComplaintStatus.REPORTED
+                || complaint.getDepartment() != null
+                || complaint.getFirstResponseAt() != null) {
+            throw new ConflictException("Complaint can no longer be edited");
+        }
+
+        Category category = loadActiveCategory(request.getCategoryId());
+
+        complaint.setTitle(request.getTitle().trim());
+        complaint.setDescription(request.getDescription().trim());
+        complaint.setLocation(request.getLocation().trim());
+        complaint.setCategory(category);
+
+        Complaint updated = complaintRepository.saveAndFlush(complaint);
+        return ComplaintResponse.from(updated);
+    }
+
+    @Transactional(readOnly = true)
+    public StoredPhoto getBeforePhoto(Long complaintId, String userEmail) {
+        User currentUser = loadActiveUser(userEmail);
+        Complaint complaint = findAccessibleComplaint(complaintId, currentUser);
+        return fileStorageService.loadPhoto(complaint.getBeforePhotoPath());
+    }
+
+    @Transactional(readOnly = true)
+    public List<ComplaintHistoryResponse> getComplaintHistory(Long complaintId, String userEmail) {
+        User currentUser = loadActiveUser(userEmail);
+        Complaint complaint = findAccessibleComplaint(complaintId, currentUser);
+
+        return complaintHistoryRepository
+                .findByComplaintIdOrderByCreatedAtAscIdAsc(complaint.getId())
+                .stream()
+                .map(ComplaintHistoryResponse::from)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<ComplaintResponse> listAllComplaints(ComplaintStatus status, Long categoryId) {
+        List<Complaint> complaints;
+        if (status != null && categoryId != null) {
+            complaints = complaintRepository.findByStatusAndCategoryIdOrderByCreatedAtDescIdDesc(status, categoryId);
+        } else if (status != null) {
+            complaints = complaintRepository.findByStatusOrderByCreatedAtDescIdDesc(status);
+        } else if (categoryId != null) {
+            complaints = complaintRepository.findByCategoryIdOrderByCreatedAtDescIdDesc(categoryId);
+        } else {
+            complaints = complaintRepository.findAllByOrderByCreatedAtDescIdDesc();
+        }
+        return complaints.stream()
+                .map(ComplaintResponse::from)
+                .toList();
+    }
+
+    private User loadActiveUser(String email) {
+        String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
+        User user = userRepository.findByEmail(normalizedEmail)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        if (!user.isActive()) {
+            throw new AccessDeniedException("Account is inactive");
+        }
+        return user;
+    }
+
+    private Category loadActiveCategory(Long categoryId) {
+        Category category = categoryRepository.findById(categoryId)
+                .orElseThrow(() -> new ResourceNotFoundException("Category not found"));
+        if (!category.isActive()) {
+            throw new BadRequestException("Selected category is inactive");
+        }
+        return category;
+    }
+
+    private Complaint findAccessibleComplaint(Long complaintId, User currentUser) {
+        Complaint complaint = complaintRepository.findById(complaintId)
+                .orElseThrow(() -> new ResourceNotFoundException("Complaint not found"));
+
+        Role role = currentUser.getRole();
+        if (role == Role.ADMIN) {
+            return complaint;
+        }
+        if (role == Role.STUDENT || role == Role.STAFF) {
+            if (complaint.getReporter().getId().equals(currentUser.getId())) {
+                return complaint;
+            }
+            throw new ResourceNotFoundException("Complaint not found");
+        }
+        if (role == Role.DEPARTMENT_OFFICIAL) {
+            if (currentUser.getDepartment() != null
+                    && complaint.getDepartment() != null
+                    && complaint.getDepartment().getId().equals(currentUser.getDepartment().getId())) {
+                return complaint;
+            }
+            throw new ResourceNotFoundException("Complaint not found");
+        }
+
+        throw new ResourceNotFoundException("Complaint not found");
+    }
+}
