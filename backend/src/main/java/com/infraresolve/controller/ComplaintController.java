@@ -1,11 +1,13 @@
 package com.infraresolve.controller;
 
+import com.infraresolve.dto.ComplaintDiscoveryResponse;
 import com.infraresolve.dto.ComplaintHistoryResponse;
 import com.infraresolve.dto.ComplaintResponse;
 import com.infraresolve.dto.CreateComplaintRequest;
 import com.infraresolve.dto.UpdateComplaintRequest;
 import com.infraresolve.enums.ComplaintStatus;
 import com.infraresolve.exception.BadRequestException;
+import com.infraresolve.service.ComplaintDiscoveryService;
 import com.infraresolve.service.ComplaintService;
 import com.infraresolve.service.FileStorageService.StoredPhoto;
 import jakarta.validation.Valid;
@@ -34,9 +36,13 @@ import org.springframework.web.multipart.MultipartFile;
 public class ComplaintController {
 
     private final ComplaintService complaintService;
+    private final ComplaintDiscoveryService complaintDiscoveryService;
 
-    public ComplaintController(ComplaintService complaintService) {
+    public ComplaintController(
+            ComplaintService complaintService,
+            ComplaintDiscoveryService complaintDiscoveryService) {
         this.complaintService = complaintService;
+        this.complaintDiscoveryService = complaintDiscoveryService;
     }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -58,6 +64,23 @@ public class ComplaintController {
             @RequestParam(required = false) ComplaintStatus status,
             Authentication authentication) {
         return ResponseEntity.ok(complaintService.getMyComplaints(authentication.getName(), status));
+    }
+
+    @GetMapping("/discover")
+    public ResponseEntity<List<ComplaintDiscoveryResponse>> discoverComplaints(
+            @RequestParam(required = false) Long categoryId,
+            @RequestParam(required = false) String location,
+            @RequestParam(required = false) String keyword,
+            Authentication authentication) {
+        return ResponseEntity.ok(
+                complaintDiscoveryService.discoverActiveComplaints(
+                        authentication.getName(), categoryId, location, keyword)
+        );
+    }
+
+    @GetMapping("/voted")
+    public ResponseEntity<List<ComplaintDiscoveryResponse>> getMyVotedComplaints(Authentication authentication) {
+        return ResponseEntity.ok(complaintDiscoveryService.getMyVotedComplaints(authentication.getName()));
     }
 
     @GetMapping("/{id}")

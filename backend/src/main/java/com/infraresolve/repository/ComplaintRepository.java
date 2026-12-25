@@ -5,6 +5,7 @@ import com.infraresolve.enums.ComplaintStatus;
 import jakarta.persistence.LockModeType;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -37,4 +38,17 @@ public interface ComplaintRepository extends JpaRepository<Complaint, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT c FROM Complaint c WHERE c.id = :id")
     Optional<Complaint> findByIdForUpdate(@Param("id") Long id);
+
+    @Query("SELECT c FROM Complaint c "
+            + "WHERE c.status IN :statuses "
+            + "AND (:categoryId IS NULL OR c.category.id = :categoryId) "
+            + "AND (:locationPattern = '' OR LOWER(c.location) LIKE :locationPattern ESCAPE '!') "
+            + "AND (:keywordPattern = '' OR LOWER(c.title) LIKE :keywordPattern ESCAPE '!') "
+            + "ORDER BY c.createdAt DESC, c.id DESC")
+    List<Complaint> discoverActiveComplaints(
+            @Param("statuses") List<ComplaintStatus> statuses,
+            @Param("categoryId") Long categoryId,
+            @Param("locationPattern") String locationPattern,
+            @Param("keywordPattern") String keywordPattern,
+            Pageable pageable);
 }
