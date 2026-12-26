@@ -14,6 +14,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.infraresolve.dto.ConfirmComplaintRequest;
 import com.infraresolve.dto.ReopenComplaintRequest;
 import com.infraresolve.dto.UpdateExpectedResolutionRequest;
 import com.infraresolve.entity.Category;
@@ -202,12 +203,14 @@ class ComplaintVerificationIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("RESOLVED"));
 
+        String resolvedAt1 = fetchResolvedAt(complaintId, studentSession);
+
         // 4. Reporter reopens (attempt 1 -> REOPENED)
         mockMvc.perform(put("/api/complaints/" + complaintId + "/reopen")
                         .session(studentSession)
                         .header("X-CSRF-TOKEN", fetchCsrf(studentSession))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"reason\":\"  Fan still stops after 2 minutes.  \"}"))
+                        .content(reopenBody("  Fan still stops after 2 minutes.  ", resolvedAt1)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("REOPENED"))
                 .andExpect(jsonPath("$.closedAt").isEmpty())
@@ -290,12 +293,22 @@ class ComplaintVerificationIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("RESOLVED"));
 
-        // 7. Third cycle: reopen -> acknowledge -> third resolution (BLUE JPG) -> confirm CLOSED
+        String resolvedAt2 = fetchResolvedAt(complaintId, studentSession);
+
+        // Stale reopen using attempt 1's resolvedAt must be rejected (409)
         mockMvc.perform(put("/api/complaints/" + complaintId + "/reopen")
                         .session(studentSession)
                         .header("X-CSRF-TOKEN", fetchCsrf(studentSession))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"reason\":\"Still vibrating at high speed.\"}"))
+                        .content(reopenBody("Stale reopen from attempt 1", resolvedAt1)))
+                .andExpect(status().isConflict());
+
+        // 7. Third cycle: reopen with resolvedAt2 -> acknowledge -> third resolution (BLUE JPG) -> confirm CLOSED
+        mockMvc.perform(put("/api/complaints/" + complaintId + "/reopen")
+                        .session(studentSession)
+                        .header("X-CSRF-TOKEN", fetchCsrf(studentSession))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(reopenBody("Still vibrating at high speed.", resolvedAt2)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("REOPENED"));
         mockMvc.perform(put("/api/department/complaints/" + complaintId + "/acknowledge")
@@ -310,10 +323,22 @@ class ComplaintVerificationIntegrationTest {
                         .header("X-CSRF-TOKEN", fetchCsrf(officialSession)))
                 .andExpect(status().isOk());
 
-        // Confirm resolution -> CLOSED
+        String resolvedAt3 = fetchResolvedAt(complaintId, studentSession);
+
+        // Stale confirm using attempt 1's resolvedAt must be rejected (409)
         mockMvc.perform(put("/api/complaints/" + complaintId + "/confirm")
                         .session(studentSession)
-                        .header("X-CSRF-TOKEN", fetchCsrf(studentSession)))
+                        .header("X-CSRF-TOKEN", fetchCsrf(studentSession))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(confirmBody(resolvedAt1)))
+                .andExpect(status().isConflict());
+
+        // Confirm resolution with current resolvedAt3 -> CLOSED
+        mockMvc.perform(put("/api/complaints/" + complaintId + "/confirm")
+                        .session(studentSession)
+                        .header("X-CSRF-TOKEN", fetchCsrf(studentSession))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(confirmBody(resolvedAt3)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CLOSED"))
                 .andExpect(jsonPath("$.closedAt").isNotEmpty())
@@ -324,13 +349,15 @@ class ComplaintVerificationIntegrationTest {
         // CLOSED is terminal: repeated confirm or reopen returns 409; voting rejected; excluded from discovery
         mockMvc.perform(put("/api/complaints/" + complaintId + "/confirm")
                         .session(studentSession)
-                        .header("X-CSRF-TOKEN", fetchCsrf(studentSession)))
+                        .header("X-CSRF-TOKEN", fetchCsrf(studentSession))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(confirmBody(resolvedAt3)))
                 .andExpect(status().isConflict());
         mockMvc.perform(put("/api/complaints/" + complaintId + "/reopen")
                         .session(studentSession)
                         .header("X-CSRF-TOKEN", fetchCsrf(studentSession))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"reason\":\"Cannot reopen closed complaint\"}"))
+                        .content(reopenBody("Cannot reopen closed complaint", resolvedAt3)))
                 .andExpect(status().isConflict());
         mockMvc.perform(post("/api/complaints/" + complaintId + "/votes")
                         .session(otherSession)
@@ -435,9 +462,17 @@ class ComplaintVerificationIntegrationTest {
         MockHttpSession officialSession = login(official.getEmail(), "Password123!");
         MockHttpSession adminSession = login(admin.getEmail(), "Password123!");
 
-        // Invalid reasons -> 400
-        for (String body : List.of("{}", "{\"reason\":null}", "{\"reason\":\"\"}", "{\"reason\":\"   \"}",
-                "{\"reason\":\"" + "a".repeat(2001) + "\"}")) {
+        String resolvedTs = fetchResolvedAt(resolved.getId(), staffSession);
+
+        // Invalid reasons or missing/malformed expectedResolvedAt -> 400
+        for (String body : List.of(
+                "{}",
+                reopenBody(null, resolvedTs),
+                reopenBody("", resolvedTs),
+                reopenBody("   ", resolvedTs),
+                reopenBody("a".repeat(2001), resolvedTs),
+                "{\"reason\":\"Valid reason\"}",
+                "{\"reason\":\"Valid reason\",\"expectedResolvedAt\":\"not-a-timestamp\"}")) {
             mockMvc.perform(put("/api/complaints/" + resolved.getId() + "/reopen")
                             .session(staffSession)
                             .header("X-CSRF-TOKEN", fetchCsrf(staffSession))
@@ -445,43 +480,68 @@ class ComplaintVerificationIntegrationTest {
                             .content(body))
                     .andExpect(status().isBadRequest());
         }
+        for (String badConfirmBody : List.of("{}", "{\"expectedResolvedAt\":\"not-a-timestamp\"}")) {
+            mockMvc.perform(put("/api/complaints/" + resolved.getId() + "/confirm")
+                            .session(staffSession)
+                            .header("X-CSRF-TOKEN", fetchCsrf(staffSession))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(badConfirmBody))
+                    .andExpect(status().isBadRequest());
+        }
         assertThat(complaintRepository.findById(resolved.getId()).orElseThrow().getStatus())
                 .isEqualTo(ComplaintStatus.RESOLVED);
 
         // Unauthenticated & CSRF checks
-        mockMvc.perform(put("/api/complaints/" + resolved.getId() + "/confirm")).andExpect(status().isForbidden());
-        mockMvc.perform(put("/api/complaints/" + resolved.getId() + "/confirm").session(staffSession))
+        mockMvc.perform(put("/api/complaints/" + resolved.getId() + "/confirm")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(confirmBody(resolvedTs)))
                 .andExpect(status().isForbidden());
         mockMvc.perform(put("/api/complaints/" + resolved.getId() + "/confirm")
                         .session(staffSession)
-                        .header("X-CSRF-TOKEN", "invalid-token"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(confirmBody(resolvedTs)))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(put("/api/complaints/" + resolved.getId() + "/confirm")
+                        .session(staffSession)
+                        .header("X-CSRF-TOKEN", "invalid-token")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(confirmBody(resolvedTs)))
                 .andExpect(status().isForbidden());
 
         // Role & ownership rejections
         mockMvc.perform(put("/api/complaints/" + resolved.getId() + "/confirm")
                         .session(unrelatedSession)
-                        .header("X-CSRF-TOKEN", fetchCsrf(unrelatedSession)))
+                        .header("X-CSRF-TOKEN", fetchCsrf(unrelatedSession))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(confirmBody(resolvedTs)))
                 .andExpect(status().isNotFound());
         mockMvc.perform(put("/api/complaints/" + resolved.getId() + "/confirm")
                         .session(voterSession)
-                        .header("X-CSRF-TOKEN", fetchCsrf(voterSession)))
+                        .header("X-CSRF-TOKEN", fetchCsrf(voterSession))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(confirmBody(resolvedTs)))
                 .andExpect(status().isNotFound());
         mockMvc.perform(put("/api/complaints/" + resolved.getId() + "/confirm")
                         .session(officialSession)
-                        .header("X-CSRF-TOKEN", fetchCsrf(officialSession)))
+                        .header("X-CSRF-TOKEN", fetchCsrf(officialSession))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(confirmBody(resolvedTs)))
                 .andExpect(status().isForbidden());
         mockMvc.perform(put("/api/complaints/" + resolved.getId() + "/confirm")
                         .session(adminSession)
-                        .header("X-CSRF-TOKEN", fetchCsrf(adminSession)))
+                        .header("X-CSRF-TOKEN", fetchCsrf(adminSession))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(confirmBody(resolvedTs)))
                 .andExpect(status().isForbidden());
 
         // Staff reporter can reopen and confirm
         Complaint staffReopenable = saveComplaint("Staff Reopenable", staff, powerCat, electrical, ComplaintStatus.RESOLVED);
+        String staffReopenTs = fetchResolvedAt(staffReopenable.getId(), staffSession);
         mockMvc.perform(put("/api/complaints/" + staffReopenable.getId() + "/reopen")
                         .session(staffSession)
                         .header("X-CSRF-TOKEN", fetchCsrf(staffSession))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"reason\":\"  Staff verified issue persists.  \"}"))
+                        .content(reopenBody("  Staff verified issue persists.  ", staffReopenTs)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("REOPENED"));
 
@@ -489,7 +549,8 @@ class ComplaintVerificationIntegrationTest {
         Complaint legacyUnlinked = new Complaint("Legacy Unlinked", "Desc", "Block B", staff, powerCat, electrical,
                 "complaints/before/legacy-before.jpg");
         legacyUnlinked.setStatus(ComplaintStatus.RESOLVED);
-        legacyUnlinked.setResolvedAt(Instant.now());
+        Instant legacyResolvedAt = Instant.now().truncatedTo(ChronoUnit.MICROS);
+        legacyUnlinked.setResolvedAt(legacyResolvedAt);
         legacyUnlinked.setResolutionNote("Legacy fix");
         legacyUnlinked.setAfterPhotoPath("complaints/after/legacy-unlinked.jpg");
         legacyUnlinked = complaintRepository.saveAndFlush(legacyUnlinked);
@@ -501,7 +562,7 @@ class ComplaintVerificationIntegrationTest {
                         .session(staffSession)
                         .header("X-CSRF-TOKEN", fetchCsrf(staffSession))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"reason\":\"Attempt reopen on unlinked legacy complaint\"}"))
+                        .content(reopenBody("Attempt reopen on unlinked legacy complaint", legacyResolvedAt.toString())))
                 .andExpect(status().isConflict());
         assertThat(complaintRepository.findById(legacyUnlinked.getId()).orElseThrow().getAfterPhotoPath())
                 .isEqualTo("complaints/after/legacy-unlinked.jpg");
@@ -509,7 +570,9 @@ class ComplaintVerificationIntegrationTest {
         // Staff reporter can confirm
         mockMvc.perform(put("/api/complaints/" + resolved.getId() + "/confirm")
                         .session(staffSession)
-                        .header("X-CSRF-TOKEN", fetchCsrf(staffSession)))
+                        .header("X-CSRF-TOKEN", fetchCsrf(staffSession))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(confirmBody(resolvedTs)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CLOSED"));
 
@@ -519,7 +582,9 @@ class ComplaintVerificationIntegrationTest {
         userRepository.saveAndFlush(staff);
         mockMvc.perform(put("/api/complaints/" + resolved.getId() + "/confirm")
                         .session(staffSession)
-                        .header("X-CSRF-TOKEN", csrfBeforeDeactivate))
+                        .header("X-CSRF-TOKEN", csrfBeforeDeactivate)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(confirmBody(resolvedTs)))
                 .andExpect(status().isUnauthorized());
     }
 
@@ -543,7 +608,7 @@ class ComplaintVerificationIntegrationTest {
                 ready.countDown();
                 start.await();
                 try {
-                    complaintService.confirmComplaint(c1.getId(), student.getEmail());
+                    complaintService.confirmComplaint(c1.getId(), confirmReq(c1.getResolvedAt()), student.getEmail());
                     return true;
                 } catch (ConflictException ex) {
                     return false;
@@ -555,6 +620,7 @@ class ComplaintVerificationIntegrationTest {
                 try {
                     ReopenComplaintRequest req = new ReopenComplaintRequest();
                     req.setReason("Concurrent reopen reason");
+                    req.setExpectedResolvedAt(c1.getResolvedAt());
                     complaintService.reopenComplaint(c1.getId(), req, student.getEmail());
                     return true;
                 } catch (ConflictException ex) {
@@ -573,7 +639,7 @@ class ComplaintVerificationIntegrationTest {
                 ready2.countDown();
                 start2.await();
                 try {
-                    complaintService.confirmComplaint(c2.getId(), student.getEmail());
+                    complaintService.confirmComplaint(c2.getId(), confirmReq(c2.getResolvedAt()), student.getEmail());
                     return true;
                 } catch (ConflictException ex) {
                     return false;
@@ -583,7 +649,7 @@ class ComplaintVerificationIntegrationTest {
                 ready2.countDown();
                 start2.await();
                 try {
-                    complaintService.confirmComplaint(c2.getId(), student.getEmail());
+                    complaintService.confirmComplaint(c2.getId(), confirmReq(c2.getResolvedAt()), student.getEmail());
                     return true;
                 } catch (ConflictException ex) {
                     return false;
@@ -607,6 +673,7 @@ class ComplaintVerificationIntegrationTest {
                 try {
                     ReopenComplaintRequest req = new ReopenComplaintRequest();
                     req.setReason("Reason Alpha");
+                    req.setExpectedResolvedAt(c3.getResolvedAt());
                     complaintService.reopenComplaint(c3.getId(), req, student.getEmail());
                     return true;
                 } catch (ConflictException ex) {
@@ -619,6 +686,7 @@ class ComplaintVerificationIntegrationTest {
                 try {
                     ReopenComplaintRequest req = new ReopenComplaintRequest();
                     req.setReason("Reason Beta");
+                    req.setExpectedResolvedAt(c3.getResolvedAt());
                     complaintService.reopenComplaint(c3.getId(), req, student.getEmail());
                     return true;
                 } catch (ConflictException ex) {
@@ -655,7 +723,7 @@ class ComplaintVerificationIntegrationTest {
                                 || h.getAction() == ComplaintAction.RESOLVED)));
 
         try {
-            complaintService.confirmComplaint(cRollback.getId(), student.getEmail());
+            complaintService.confirmComplaint(cRollback.getId(), confirmReq(cRollback.getResolvedAt()), student.getEmail());
         } catch (RuntimeException ignored) {
         }
         assertThat(complaintRepository.findById(cRollback.getId()).orElseThrow().getStatus())
@@ -664,6 +732,7 @@ class ComplaintVerificationIntegrationTest {
 
         ReopenComplaintRequest reopenReq = new ReopenComplaintRequest();
         reopenReq.setReason("Rollback reopen reason");
+        reopenReq.setExpectedResolvedAt(cRollback.getResolvedAt());
         try {
             complaintService.reopenComplaint(cRollback.getId(), reopenReq, student.getEmail());
         } catch (RuntimeException ignored) {
@@ -752,7 +821,7 @@ class ComplaintVerificationIntegrationTest {
                 "complaints/before/dummy.jpg");
         c.setStatus(status);
         if (status == ComplaintStatus.RESOLVED) {
-            c.setResolvedAt(Instant.now());
+            c.setResolvedAt(Instant.now().truncatedTo(ChronoUnit.MICROS));
             c.setResolutionNote("Fixed");
             c.setAfterPhotoPath("complaints/after/dummy-after.jpg");
         }
@@ -806,6 +875,72 @@ class ComplaintVerificationIntegrationTest {
                         .content(objectMapper.writeValueAsString(Map.of("email", email, "password", password))))
                 .andExpect(status().isOk());
         return session;
+    }
+
+    @Test
+    void shouldReturnProperClientErrorsForUnsupportedMediaMethodsMissingPartsAndAccessDenied() throws Exception {
+        User student = createUser("Err Student", "err-student@example.com", Role.STUDENT, null, true);
+        MockHttpSession studentSession = login(student.getEmail(), "Password123!");
+
+        // Unsupported Content-Type on multipart endpoint -> 415
+        mockMvc.perform(post("/api/complaints")
+                        .session(studentSession)
+                        .header("X-CSRF-TOKEN", fetchCsrf(studentSession))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"Test\"}"))
+                .andExpect(status().isUnsupportedMediaType())
+                .andExpect(jsonPath("$.status").value(415));
+
+        // Unsupported HTTP method -> 405 with Allow header
+        mockMvc.perform(post("/api/complaints/1/confirm")
+                        .session(studentSession)
+                        .header("X-CSRF-TOKEN", fetchCsrf(studentSession)))
+                .andExpect(status().isMethodNotAllowed())
+                .andExpect(header().string("Allow", org.hamcrest.Matchers.containsString("PUT")))
+                .andExpect(jsonPath("$.status").value(405));
+
+        // Missing multipart photo part -> 400
+        mockMvc.perform(multipart("/api/complaints")
+                        .param("title", "No photo")
+                        .param("description", "Missing photo part")
+                        .param("location", "Block A")
+                        .param("categoryId", "1")
+                        .session(studentSession)
+                        .header("X-CSRF-TOKEN", fetchCsrf(studentSession)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400));
+
+        // Service-level AccessDeniedException handled by GlobalExceptionHandler -> 403
+        com.infraresolve.exception.GlobalExceptionHandler handler =
+                new com.infraresolve.exception.GlobalExceptionHandler();
+        var accessDeniedResp = handler.handleAccessDenied(
+                new org.springframework.security.access.AccessDeniedException("Service denied"));
+        assertThat(accessDeniedResp.getStatusCode().value()).isEqualTo(403);
+        assertThat(accessDeniedResp.getBody().getMessage()).isEqualTo("Access denied");
+    }
+
+    private String fetchResolvedAt(Long complaintId, MockHttpSession session) throws Exception {
+        MvcResult res = mockMvc.perform(get("/api/complaints/" + complaintId).session(session))
+                .andExpect(status().isOk())
+                .andReturn();
+        return objectMapper.readTree(res.getResponse().getContentAsString()).get("resolvedAt").asText();
+    }
+
+    private String confirmBody(String expectedResolvedAt) throws Exception {
+        return objectMapper.writeValueAsString(Map.of("expectedResolvedAt", expectedResolvedAt));
+    }
+
+    private String reopenBody(String reason, String expectedResolvedAt) throws Exception {
+        Map<String, Object> body = new java.util.LinkedHashMap<>();
+        body.put("reason", reason);
+        body.put("expectedResolvedAt", expectedResolvedAt);
+        return objectMapper.writeValueAsString(body);
+    }
+
+    private ConfirmComplaintRequest confirmReq(Instant expectedResolvedAt) {
+        ConfirmComplaintRequest req = new ConfirmComplaintRequest();
+        req.setExpectedResolvedAt(expectedResolvedAt);
+        return req;
     }
 
     private String fetchCsrf(MockHttpSession session) throws Exception {
