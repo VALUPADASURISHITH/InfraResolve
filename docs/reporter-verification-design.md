@@ -26,9 +26,11 @@ flowchart LR
 ## 3. APIs & Validation
 
 - **`PUT /api/complaints/{id}/confirm`** (`STUDENT` / `STAFF` original reporter only):
-  - Requires `status == RESOLVED`, sets `status = CLOSED` and `closedAt = Instant.now()`, and creates one `CLOSED` history entry.
+  - Requires `ConfirmComplaintRequest`: `{"expectedResolvedAt": "<resolvedAt from complaint details>"}` (`@NotNull`; missing/malformed returns `400`).
+  - Inside `findByIdForUpdate`, verifies `status == RESOLVED` and `expectedResolvedAt` matches `complaint.resolvedAt` (microsecond precision; stale values return `409 Conflict`).
+  - Sets `status = CLOSED` and `closedAt = Instant.now()`, and creates one `CLOSED` history entry.
 - **`PUT /api/complaints/{id}/reopen`** (`STUDENT` / `STAFF` original reporter only):
-  - `ReopenComplaintRequest`: `@NotBlank` and `@Size(max = 2000)` on `reason` (trimmed and stored in `REOPENED` history).
+  - Requires `ReopenComplaintRequest`: `{"reason": "...", "expectedResolvedAt": "<resolvedAt from complaint details>"}` (`@NotBlank` + `@Size(max = 2000)` on `reason`; `@NotNull` on `expectedResolvedAt`; stale values return `409 Conflict`).
   - Clears `closedAt`, `resolvedAt`, `resolutionNote`, `afterPhotoPath`, and `expectedResolutionAt`, while preserving `firstResponseAt`, `escalatedAt`, `beforePhotoPath`, `department`, `priority`, and existing votes.
 - **`PUT /api/department/complaints/{id}/acknowledge`**:
   - Extended to support `REOPENED -> IN_PROGRESS` without altering `firstResponseAt` or `escalatedAt`.

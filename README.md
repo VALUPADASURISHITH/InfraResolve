@@ -24,8 +24,8 @@ InfraResolve is a role-based infrastructure issue tracking and resolution platfo
   - Administrator escalated complaints endpoint (`GET /api/admin/complaints/escalated`) with optional `status` and `categoryId` filters
 
 - **Phase 9:**
-  - Reporter confirmation (`PUT /api/complaints/{id}/confirm`, `RESOLVED -> CLOSED`, terminal)
-  - Reporter reopening (`PUT /api/complaints/{id}/reopen`, `RESOLVED -> REOPENED`, mandatory trimmed `reason`)
+  - Reporter confirmation (`PUT /api/complaints/{id}/confirm`, `RESOLVED -> CLOSED`, terminal, requires `expectedResolvedAt` to prevent stale confirmations)
+  - Reporter reopening (`PUT /api/complaints/{id}/reopen`, `RESOLVED -> REOPENED`, mandatory trimmed `reason` and `expectedResolvedAt`)
   - Reopened acknowledgment (`PUT /api/department/complaints/{id}/acknowledge`, `REOPENED -> IN_PROGRESS`, preserving `firstResponseAt` and `escalatedAt`)
   - Historical repair evidence (`complaint_history.evidence_photo_path`, `GET /api/complaints/{id}/history/{historyId}/photo`, `evidencePhotoUrl` in `ComplaintHistoryResponse`)
 
