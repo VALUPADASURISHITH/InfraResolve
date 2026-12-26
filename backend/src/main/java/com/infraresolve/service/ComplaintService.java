@@ -2,6 +2,7 @@ package com.infraresolve.service;
 
 import com.infraresolve.dto.ComplaintHistoryResponse;
 import com.infraresolve.dto.ComplaintResponse;
+import com.infraresolve.dto.ConfirmComplaintRequest;
 import com.infraresolve.dto.CreateComplaintRequest;
 import com.infraresolve.dto.ReopenComplaintRequest;
 import com.infraresolve.dto.UpdateComplaintRequest;
@@ -23,6 +24,7 @@ import com.infraresolve.repository.ComplaintRepository;
 import com.infraresolve.repository.UserRepository;
 import com.infraresolve.service.FileStorageService.StoredPhoto;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Locale;
 import org.springframework.security.access.AccessDeniedException;
@@ -179,7 +181,10 @@ public class ComplaintService {
     }
 
     @Transactional
-    public ComplaintResponse confirmComplaint(Long complaintId, String reporterEmail) {
+    public ComplaintResponse confirmComplaint(
+            Long complaintId,
+            ConfirmComplaintRequest request,
+            String reporterEmail) {
         User reporter = loadActiveUser(reporterEmail);
         if (reporter.getRole() != Role.STUDENT && reporter.getRole() != Role.STAFF) {
             throw new AccessDeniedException("Only students and staff can confirm complaint resolution");
@@ -195,6 +200,8 @@ public class ComplaintService {
         if (complaint.getStatus() != ComplaintStatus.RESOLVED) {
             throw new ConflictException("Only RESOLVED complaints can be confirmed");
         }
+
+        verifyExpectedResolvedAt(complaint, request.getExpectedResolvedAt());
 
         complaint.setStatus(ComplaintStatus.CLOSED);
         complaint.setClosedAt(Instant.now());
@@ -233,6 +240,8 @@ public class ComplaintService {
         if (complaint.getStatus() != ComplaintStatus.RESOLVED) {
             throw new ConflictException("Only RESOLVED complaints can be reopened");
         }
+
+        verifyExpectedResolvedAt(complaint, request.getExpectedResolvedAt());
 
         if (complaint.getAfterPhotoPath() != null
                 && !complaintHistoryRepository.existsByComplaintIdAndActionAndEvidencePhotoPath(
@@ -277,6 +286,16 @@ public class ComplaintService {
             throw new ResourceNotFoundException("History evidence not found");
         }
         return fileStorageService.loadPhoto(history.getEvidencePhotoPath());
+    }
+
+    private void verifyExpectedResolvedAt(Complaint complaint, Instant expectedResolvedAt) {
+        Instant currentResolvedAt = complaint.getResolvedAt();
+        if (currentResolvedAt == null
+                || expectedResolvedAt == null
+                || !currentResolvedAt.truncatedTo(ChronoUnit.MICROS)
+                        .equals(expectedResolvedAt.truncatedTo(ChronoUnit.MICROS))) {
+            throw new ConflictException("Complaint resolution state is stale; refresh and retry");
+        }
     }
 
     @Transactional(readOnly = true)

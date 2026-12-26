@@ -3,6 +3,7 @@ package com.infraresolve.controller;
 import com.infraresolve.dto.ComplaintDiscoveryResponse;
 import com.infraresolve.dto.ComplaintHistoryResponse;
 import com.infraresolve.dto.ComplaintResponse;
+import com.infraresolve.dto.ConfirmComplaintRequest;
 import com.infraresolve.dto.CreateComplaintRequest;
 import com.infraresolve.dto.ReopenComplaintRequest;
 import com.infraresolve.dto.UpdateComplaintRequest;
@@ -102,8 +103,9 @@ public class ComplaintController {
     @PutMapping("/{id}/confirm")
     public ResponseEntity<ComplaintResponse> confirmComplaint(
             @PathVariable Long id,
+            @Valid @RequestBody ConfirmComplaintRequest request,
             Authentication authentication) {
-        return ResponseEntity.ok(complaintService.confirmComplaint(id, authentication.getName()));
+        return ResponseEntity.ok(complaintService.confirmComplaint(id, request, authentication.getName()));
     }
 
     @PutMapping("/{id}/reopen")

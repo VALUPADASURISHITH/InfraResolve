@@ -16,6 +16,7 @@ import com.infraresolve.repository.ComplaintHistoryRepository;
 import com.infraresolve.repository.ComplaintRepository;
 import com.infraresolve.repository.UserRepository;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Locale;
 import org.springframework.security.access.AccessDeniedException;
@@ -174,7 +175,7 @@ public class DepartmentComplaintService {
         complaint.setStatus(ComplaintStatus.RESOLVED);
         complaint.setAfterPhotoPath(storedAfterPath);
         complaint.setResolutionNote(trimmedNote);
-        complaint.setResolvedAt(Instant.now());
+        complaint.setResolvedAt(Instant.now().truncatedTo(ChronoUnit.MICROS));
 
         Complaint saved = complaintRepository.saveAndFlush(complaint);
 
