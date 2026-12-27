@@ -1,4 +1,4 @@
-import { apiDelete, apiGet, apiPost } from './apiClient.js';
+import { apiDelete, apiGet, apiPost, apiPut } from './apiClient.js';
 
 export function getCategories() {
   return apiGet('/api/categories');
@@ -42,4 +42,21 @@ export function removeVote(complaintId) {
 
 export function getVotedComplaints() {
   return apiGet('/api/complaints/voted');
+}
+
+export function getComplaintHistory(id) {
+  return apiGet(`/api/complaints/${encodeURIComponent(id)}/history`);
+}
+
+export function confirmComplaintResolution(id, expectedResolvedAt) {
+  return apiPut(`/api/complaints/${encodeURIComponent(id)}/confirm`, {
+    expectedResolvedAt,
+  });
+}
+
+export function reopenComplaint(id, reason, expectedResolvedAt) {
+  return apiPut(`/api/complaints/${encodeURIComponent(id)}/reopen`, {
+    reason,
+    expectedResolvedAt,
+  });
 }
