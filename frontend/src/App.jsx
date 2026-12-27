@@ -1,4 +1,5 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { useEffect } from 'react';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { LoadingSpinner } from './components/LoadingSpinner.jsx';
 import { ProtectedRoute, PublicOnlyRoute } from './components/RouteGuards.jsx';
 import { AuthProvider } from './context/AuthContext.jsx';
@@ -13,17 +14,27 @@ import { AssignedComplaintsPage } from './pages/AssignedComplaintsPage.jsx';
 import { DepartmentComplaintDetailPage } from './pages/DepartmentComplaintDetailPage.jsx';
 import { DepartmentDashboardPage } from './pages/DepartmentDashboardPage.jsx';
 import { DiscoverIssuesPage } from './pages/DiscoverIssuesPage.jsx';
-import { FoundationOverviewPage } from './pages/FoundationOverviewPage.jsx';
 import { LoginPage } from './pages/LoginPage.jsx';
 import { MyComplaintsPage } from './pages/MyComplaintsPage.jsx';
 import { NotFoundPage } from './pages/NotFoundPage.jsx';
+import { ProfilePage } from './pages/ProfilePage.jsx';
 import { RegisterPage } from './pages/RegisterPage.jsx';
 import { ReportIssuePage } from './pages/ReportIssuePage.jsx';
 import { StudentComplaintDetailPage } from './pages/StudentComplaintDetailPage.jsx';
 import { StudentDashboardPage } from './pages/StudentDashboardPage.jsx';
-import { UiDesignSystemPage } from './pages/UiDesignSystemPage.jsx';
 import { VotedIssuesPage } from './pages/VotedIssuesPage.jsx';
-import { getDashboardPathForRole } from './utils/roleConfig.js';
+import { getDashboardPathForRole, getPageTitleForPath } from './utils/roleConfig.js';
+
+function RouteTitleSync() {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    const label = getPageTitleForPath(pathname);
+    document.title = label === 'InfraResolve' ? 'InfraResolve' : `${label} | InfraResolve`;
+  }, [pathname]);
+
+  return null;
+}
 
 function HomeRedirect() {
   const { user, isInitializing } = useAuth();
@@ -44,6 +55,7 @@ function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
+        <RouteTitleSync />
         <Routes>
           <Route path="/" element={<HomeRedirect />} />
 
@@ -81,12 +93,17 @@ function App() {
             </Route>
           </Route>
 
-          {import.meta.env.DEV && (
+          <Route
+            element={
+              <ProtectedRoute
+                allowedRoles={['STUDENT', 'STAFF', 'DEPARTMENT_OFFICIAL', 'ADMIN']}
+              />
+            }
+          >
             <Route element={<DashboardLayout />}>
-              <Route path="/_dev/foundation" element={<FoundationOverviewPage />} />
-              <Route path="/_dev/design-system" element={<UiDesignSystemPage />} />
+              <Route path="/profile" element={<ProfilePage />} />
             </Route>
-          )}
+          </Route>
 
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
