@@ -5,6 +5,8 @@ import { AuthProvider } from './context/AuthContext.jsx';
 import { useAuth } from './context/useAuth.js';
 import { DashboardLayout } from './layouts/DashboardLayout.jsx';
 import { AdminDashboardPage } from './pages/AdminDashboardPage.jsx';
+import { AssignedComplaintsPage } from './pages/AssignedComplaintsPage.jsx';
+import { DepartmentComplaintDetailPage } from './pages/DepartmentComplaintDetailPage.jsx';
 import { DepartmentDashboardPage } from './pages/DepartmentDashboardPage.jsx';
 import { DiscoverIssuesPage } from './pages/DiscoverIssuesPage.jsx';
 import { FoundationOverviewPage } from './pages/FoundationOverviewPage.jsx';
@@ -60,6 +62,8 @@ function App() {
           <Route element={<ProtectedRoute allowedRoles={['DEPARTMENT_OFFICIAL']} />}>
             <Route element={<DashboardLayout />}>
               <Route path="/department/dashboard" element={<DepartmentDashboardPage />} />
+              <Route path="/department/complaints" element={<AssignedComplaintsPage />} />
+              <Route path="/department/complaints/:id" element={<DepartmentComplaintDetailPage />} />
             </Route>
           </Route>
 
