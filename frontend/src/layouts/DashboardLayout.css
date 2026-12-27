@@ -2,18 +2,22 @@
   display: flex;
   min-height: 100vh;
   background-color: var(--color-bg-page);
-  overflow-x: hidden;
 }
 
 /* Sidebar */
 .ir-sidebar {
+  position: sticky;
+  top: 0;
   width: var(--sidebar-width);
+  height: 100vh;
+  height: 100dvh;
+  align-self: flex-start;
   flex-shrink: 0;
-  background-color: var(--color-navy-900);
+  background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
   color: var(--color-text-inverse);
   display: flex;
   flex-direction: column;
-  border-right: 1px solid var(--color-navy-800);
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .ir-sidebar-brand {
@@ -21,21 +25,42 @@
   align-items: center;
   gap: 10px;
   height: var(--navbar-height);
+  flex-shrink: 0;
   padding: 0 16px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
 
-.ir-brand-mark {
-  width: 32px;
-  height: 32px;
+.ir-brand-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
   border-radius: var(--radius-md);
-  background-color: var(--color-navy-600);
+  padding: 4px 6px;
+  margin-left: -6px;
+}
+
+.ir-brand-link:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+.ir-brand-link:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.ir-brand-mark {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.5px;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35);
 }
 
 .ir-brand-name {
@@ -61,8 +86,15 @@
   cursor: pointer;
 }
 
+.ir-sidebar-close:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
 .ir-nav {
   flex: 1;
+  min-height: 0;
+  overflow-y: auto;
   padding: 16px 12px;
   display: flex;
   flex-direction: column;
@@ -79,32 +111,163 @@
 }
 
 .ir-nav-link {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 10px;
   padding: 9px 12px;
   border-radius: var(--radius-md);
   font-size: 13px;
   font-weight: 500;
-  color: #e2e8f0;
-  transition: background-color 0.15s ease;
+  color: #cbd5e1;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .ir-nav-link:hover {
   background-color: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+
+.ir-nav-link:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
 }
 
 .ir-nav-link-active {
   background-color: var(--color-navy-700);
   color: var(--color-text-inverse);
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.32);
+}
+
+.ir-nav-icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  opacity: 0.9;
 }
 
 .ir-sidebar-footer {
-  padding: 14px 16px;
+  flex-shrink: 0;
+  padding: 12px;
   border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.ir-sidebar-profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--radius-md);
+  color: var(--color-text-inverse);
+  transition: background-color 0.15s ease;
+  min-width: 0;
+}
+
+.ir-sidebar-profile:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+.ir-sidebar-profile-active {
+  background-color: var(--color-navy-700);
+}
+
+.ir-sidebar-profile:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.ir-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  background-color: var(--color-navy-600);
+  color: var(--color-text-inverse);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.ir-avatar-lg {
+  width: 52px;
+  height: 52px;
+  font-size: 18px;
+  background-color: var(--color-navy-800);
+}
+
+.ir-sidebar-profile-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.ir-sidebar-profile-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-inverse);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ir-sidebar-profile-role {
+  font-size: 11px;
+  color: #cbd5e1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ir-sidebar-chevron {
+  font-size: 18px;
+  line-height: 1;
+  color: #cbd5e1;
+  flex-shrink: 0;
 }
 
 .ir-sidebar-meta {
   font-size: 12px;
   color: #94a3b8;
+  padding: 4px 6px;
+}
+
+.ir-profile-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  padding: 22px 20px;
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 62%, #1d4ed8 100%);
+  color: #ffffff;
+}
+
+.ir-profile-identity {
+  min-width: 0;
+}
+
+.ir-profile-name {
+  font-size: 18px;
+  font-weight: 600;
+  color: #ffffff;
+  overflow-wrap: anywhere;
+}
+
+.ir-profile-role-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  background-color: rgba(255, 255, 255, 0.16);
+  color: #f8fafc;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.ir-profile-actions {
+  padding-top: 8px;
+  border-top: 1px solid var(--color-border);
 }
 
 .ir-sidebar-backdrop {
@@ -121,14 +284,25 @@
 
 /* Navbar */
 .ir-navbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
   height: var(--navbar-height);
-  background-color: var(--color-bg-surface);
+  background-color: rgba(255, 255, 255, 0.95);
   border-bottom: 1px solid var(--color-border);
   padding: 0 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+}
+
+@supports (backdrop-filter: blur(12px)) {
+  .ir-navbar {
+    background-color: rgba(255, 255, 255, 0.84);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
 }
 
 .ir-navbar-left {
@@ -149,25 +323,15 @@
   cursor: pointer;
 }
 
-.ir-navbar-title-group {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  min-width: 0;
+.ir-menu-btn:focus-visible {
+  outline: 2px solid var(--color-navy-700);
+  outline-offset: 2px;
 }
 
-.ir-navbar-brand {
+.ir-navbar-page-title {
   font-size: 16px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--color-navy-900);
-  letter-spacing: -0.01em;
-  white-space: nowrap;
-}
-
-.ir-navbar-context {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--color-text-secondary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -180,22 +344,81 @@
   flex-shrink: 0;
 }
 
-.ir-user-meta {
+.ir-navbar-menu-wrap {
+  position: relative;
+}
+
+.ir-navbar-avatar-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
+  border-radius: 999px;
+  background: transparent;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.ir-navbar-avatar-btn:hover {
+  border-color: var(--color-border-strong);
+}
+
+.ir-navbar-avatar-btn:focus-visible {
+  outline: 2px solid var(--color-navy-700);
+  outline-offset: 2px;
+}
+
+.ir-avatar-navbar {
+  background: linear-gradient(135deg, #0f172a 0%, #2563eb 100%);
+  border-color: transparent;
+}
+
+.ir-navbar-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 170px;
+  background-color: var(--color-bg-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  padding: 6px;
+  z-index: 35;
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
-  line-height: 1.25;
+  gap: 2px;
 }
 
-.ir-user-name {
+.ir-dropdown-item {
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--color-text-primary);
+  cursor: pointer;
+  transition: background-color 0.15s ease;
 }
 
-.ir-user-role {
-  font-size: 11px;
-  color: var(--color-text-secondary);
+.ir-dropdown-item:hover:not(:disabled) {
+  background-color: var(--color-bg-subtle);
+}
+
+.ir-dropdown-item:focus-visible {
+  outline: 2px solid var(--color-navy-700);
+  outline-offset: -2px;
+}
+
+.ir-dropdown-item-danger {
+  color: var(--color-danger-text);
+}
+
+.ir-dropdown-item-danger:hover:not(:disabled) {
+  background-color: var(--color-danger-bg);
 }
 
 .ir-nav-upcoming {
@@ -231,6 +454,7 @@
 /* Content Area */
 .ir-content {
   flex: 1;
+  min-width: 0;
   padding: 24px;
 }
 
@@ -252,6 +476,8 @@
     top: 0;
     left: 0;
     bottom: 0;
+    height: 100vh;
+    height: 100dvh;
     z-index: 40;
     transform: translateX(-100%);
     transition: transform 0.2s ease;

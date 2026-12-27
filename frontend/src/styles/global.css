@@ -13,7 +13,6 @@ body {
   line-height: 1.5;
   color: var(--color-text-primary);
   background-color: var(--color-bg-page);
-  overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -43,6 +42,8 @@ textarea {
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
   padding: 20px;
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 
 .card-title {
@@ -92,5 +93,16 @@ textarea {
 @media (max-width: 900px) {
   .grid-2 {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
