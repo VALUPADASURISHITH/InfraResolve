@@ -58,8 +58,14 @@ InfraResolve is a role-based infrastructure issue tracking and resolution platfo
   - `AdminUsersPage` (`/admin/users`) with user search/filtering, `Create User` form (all 4 roles, conditional department dropdown), and confirmed `Activate`/`Deactivate` with self-deactivation disabled
   - Manually verified in browser across all seven Phase 10E checks: administrator login, dashboard statistics and department summary, all-complaints oversight filtering/sorting, read-only complaint details with before/after photos, escalated complaints monitoring, user creation, and user activation/deactivation with self-deactivation protection
 
-### Planned (Future Phases — Not Yet Implemented)
-- Historical evidence timeline and reporter confirmation/reopening UI (Phase 10F)
+- **Phase 10F (Complaint History, Historical Evidence, Resolution Confirmation & Reopening):**
+  - Extended `complaintApi.js` with `GET /api/complaints/{id}/history`, `PUT /api/complaints/{id}/confirm`, and `PUT /api/complaints/{id}/reopen` preserving exact `expectedResolvedAt` timestamp strings (without `Date` conversion)
+  - Reusable `ComplaintEvidence`, `ComplaintHistory`, and `PhotoModal` components supporting side-by-side before/after comparison, full-size photo inspection, all `ComplaintAction` types, and historical repair evidence (`/api/complaints/{id}/history/{historyId}/photo`)
+  - Complete complaint lifecycle supported end-to-end: `REPORTED` → `ASSIGNED` → `IN_PROGRESS` → `RESOLVED` → (`CLOSED` via reporter confirmation, or `REOPENED` → `IN_PROGRESS` → `RESOLVED` → `CLOSED`), with `afterPhotoUrl` hidden when `REOPENED` while preserving earlier repair photos in `ComplaintHistory`
+  - `StudentComplaintDetailPage` with reporter-only `Confirm Resolution` (permanent closure dialog) and `Reopen Complaint` (required trimmed reason `<= 2000` chars) workflows, plus HTTP `409` stale-resolution conflict handling (auto-refreshes details and history, resets outdated dialogs, never auto-retries)
+  - Integrated chronological history and evidence into `DepartmentComplaintDetailPage` and read-only `AdminComplaintDetailPage`
+  - Manually verified in browser across all 6 Phase 10F tests (45/45 checks passed): reporter history & evidence (7/7), complaint reopening (7/7), department acknowledgment (6/6), second resolution submission (8/8), reporter confirmation & closure (9/9), and read-only administrator history verification (8/8) — Complaint #3 is `CLOSED` with 10 history events and both historical repair photos accessible
+  - Remaining testing limitation: frontend UI workflows are verified via manual browser testing, `npm run lint`, and `npm run build` (automated Chrome DevTools browser tests were not executed in this environment)
 
 ---
 
