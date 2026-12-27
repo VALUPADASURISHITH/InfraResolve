@@ -37,9 +37,15 @@ InfraResolve is a role-based infrastructure issue tracking and resolution platfo
   - Public routes (`/login`, `/register` for `STUDENT`/`STAFF`) and role-protected routes (`/student/dashboard`, `/department/dashboard`, `/admin/dashboard`) via `ProtectedRoute` and `PublicOnlyRoute`
   - Role-specific `Sidebar` navigation (with upcoming workflows marked) and `Navbar` user/role/department display + logout
   - Development-only preview routes (`/_dev/foundation`, `/_dev/design-system`) gated by `import.meta.env.DEV`
+- **Phase 10C (Student & Staff Dashboard and Complaint Management):**
+  - `complaintApi.js` integrating `/api/categories`, `/api/complaints`, `/api/complaints/my`, `/api/complaints/{id}`, `/api/complaints/discover`, `/api/complaints/{id}/votes`, and `/api/complaints/voted`
+  - Functional `StudentDashboardPage` (`/student/dashboard`) with real unfiltered complaint statistics and recent complaints
+  - `ReportIssuePage` (`/student/report-issue`) with category dropdown, multipart `FormData` upload, JPEG/PNG preview + removal, and automatic department assignment summary
+  - `MyComplaintsPage` (`/student/my-complaints`) with status filtering and `StudentComplaintDetailPage` (`/student/complaints/:id`)
+  - `DiscoverIssuesPage` (`/student/discover`) with keyword/location/category filters and privacy-safe `Same Issue` voting / withdrawal, plus `VotedIssuesPage` (`/student/voted-issues`)
 
 ### Planned (Future Phases — Not Yet Implemented)
-- Role-specific complaint reporting, tracking, voting, resolution, and admin management pages (Phase 10C+)
+- Department Official & Admin dashboards, photo comparison, history timeline, and reporter confirmation/reopening UI (Phase 10D+)
 
 ---
 
