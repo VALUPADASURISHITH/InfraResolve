@@ -35,7 +35,7 @@ export function getNavItemsForRole(role) {
   if (role === 'DEPARTMENT_OFFICIAL') {
     return [
       { to: '/department/dashboard', label: 'Dashboard', end: true },
-      { label: 'Assigned Complaints', upcoming: true },
+      { to: '/department/complaints', label: 'Assigned Complaints', end: true },
     ];
   }
   if (role === 'ADMIN') {
