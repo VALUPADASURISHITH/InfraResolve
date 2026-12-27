@@ -44,8 +44,15 @@ InfraResolve is a role-based infrastructure issue tracking and resolution platfo
   - `MyComplaintsPage` (`/student/my-complaints`) with status filtering and `StudentComplaintDetailPage` (`/student/complaints/:id`)
   - `DiscoverIssuesPage` (`/student/discover`) with keyword/location/category filters and privacy-safe `Same Issue` voting / withdrawal, plus `VotedIssuesPage` (`/student/voted-issues`)
 
+- **Phase 10D (Department Official Dashboard & Complaint Resolution):**
+  - `departmentApi.js` integrating `GET /api/department/complaints`, `PUT /api/department/complaints/{id}/acknowledge`, `PUT /api/department/complaints/{id}/expected-resolution`, and `PUT /api/department/complaints/{id}/resolve`
+  - Functional `DepartmentDashboardPage` (`/department/dashboard`) with real department stats (including active vs. historical escalation counts)
+  - `AssignedComplaintsPage` (`/department/complaints`) with status filter and `newest` / `most-voted` sorting
+  - `DepartmentComplaintDetailPage` (`/department/complaints/:id`) with authorized before/after photo display and status-restricted actions (`ASSIGNED`/`REOPENED` acknowledge, `IN_PROGRESS` expected date & multipart resolution, `RESOLVED`/`CLOSED` read-only)
+  - Manually verified in browser across department login, dashboard statistics, listing/filtering/sorting, acknowledgment, expected resolution date, resolution note, and before/after photo display
+
 ### Planned (Future Phases — Not Yet Implemented)
-- Department Official & Admin dashboards, photo comparison, history timeline, and reporter confirmation/reopening UI (Phase 10D+)
+- Admin dashboard, historical evidence timeline, and reporter confirmation/reopening UI (Phase 10E+)
 
 ---
 
