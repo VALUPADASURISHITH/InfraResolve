@@ -26,10 +26,10 @@ export function getNavItemsForRole(role) {
   if (role === 'STUDENT' || role === 'STAFF') {
     return [
       { to: '/student/dashboard', label: 'Dashboard', end: true },
-      { label: 'Report Issue', upcoming: true },
-      { label: 'My Complaints', upcoming: true },
-      { label: 'Discover Issues', upcoming: true },
-      { label: 'Voted Issues', upcoming: true },
+      { to: '/student/report-issue', label: 'Report Issue', end: true },
+      { to: '/student/my-complaints', label: 'My Complaints', end: true },
+      { to: '/student/discover', label: 'Discover Issues', end: true },
+      { to: '/student/voted-issues', label: 'Voted Issues', end: true },
     ];
   }
   if (role === 'DEPARTMENT_OFFICIAL') {

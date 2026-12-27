@@ -6,12 +6,17 @@ import { useAuth } from './context/useAuth.js';
 import { DashboardLayout } from './layouts/DashboardLayout.jsx';
 import { AdminDashboardPage } from './pages/AdminDashboardPage.jsx';
 import { DepartmentDashboardPage } from './pages/DepartmentDashboardPage.jsx';
+import { DiscoverIssuesPage } from './pages/DiscoverIssuesPage.jsx';
 import { FoundationOverviewPage } from './pages/FoundationOverviewPage.jsx';
 import { LoginPage } from './pages/LoginPage.jsx';
+import { MyComplaintsPage } from './pages/MyComplaintsPage.jsx';
 import { NotFoundPage } from './pages/NotFoundPage.jsx';
 import { RegisterPage } from './pages/RegisterPage.jsx';
+import { ReportIssuePage } from './pages/ReportIssuePage.jsx';
+import { StudentComplaintDetailPage } from './pages/StudentComplaintDetailPage.jsx';
 import { StudentDashboardPage } from './pages/StudentDashboardPage.jsx';
 import { UiDesignSystemPage } from './pages/UiDesignSystemPage.jsx';
+import { VotedIssuesPage } from './pages/VotedIssuesPage.jsx';
 import { getDashboardPathForRole } from './utils/roleConfig.js';
 
 function HomeRedirect() {
@@ -44,6 +49,11 @@ function App() {
           <Route element={<ProtectedRoute allowedRoles={['STUDENT', 'STAFF']} />}>
             <Route element={<DashboardLayout />}>
               <Route path="/student/dashboard" element={<StudentDashboardPage />} />
+              <Route path="/student/report-issue" element={<ReportIssuePage />} />
+              <Route path="/student/my-complaints" element={<MyComplaintsPage />} />
+              <Route path="/student/complaints/:id" element={<StudentComplaintDetailPage />} />
+              <Route path="/student/discover" element={<DiscoverIssuesPage />} />
+              <Route path="/student/voted-issues" element={<VotedIssuesPage />} />
             </Route>
           </Route>
 
