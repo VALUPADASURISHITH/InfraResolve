@@ -35,8 +35,7 @@ InfraResolve is a role-based infrastructure issue tracking and resolution platfo
 - **Phase 10B (Authentication & Role-Based Navigation):**
   - `AuthContext` (`src/context/AuthContext.jsx`) restoring session state on startup via `GET /api/auth/me`, refreshing CSRF tokens on login/logout, and handling `401` session expiration
   - Public routes (`/login`, `/register` for `STUDENT`/`STAFF`) and role-protected routes (`/student/dashboard`, `/department/dashboard`, `/admin/dashboard`) via `ProtectedRoute` and `PublicOnlyRoute`
-  - Role-specific `Sidebar` navigation (with upcoming workflows marked) and `Navbar` user/role/department display + logout
-  - Development-only preview routes (`/_dev/foundation`, `/_dev/design-system`) gated by `import.meta.env.DEV`
+  - Role-specific `Sidebar` navigation and `Navbar` user/role/department display + logout
 - **Phase 10C (Student & Staff Dashboard and Complaint Management):**
   - `complaintApi.js` integrating `/api/categories`, `/api/complaints`, `/api/complaints/my`, `/api/complaints/{id}`, `/api/complaints/discover`, `/api/complaints/{id}/votes`, and `/api/complaints/voted`
   - Functional `StudentDashboardPage` (`/student/dashboard`) with real unfiltered complaint statistics and recent complaints
@@ -66,6 +65,15 @@ InfraResolve is a role-based infrastructure issue tracking and resolution platfo
   - Integrated chronological history and evidence into `DepartmentComplaintDetailPage` and read-only `AdminComplaintDetailPage`
   - Manually verified in browser across all 6 Phase 10F tests (45/45 checks passed): reporter history & evidence (7/7), complaint reopening (7/7), department acknowledgment (6/6), second resolution submission (8/8), reporter confirmation & closure (9/9), and read-only administrator history verification (8/8) — Complaint #3 is `CLOSED` with 10 history events and both historical repair photos accessible
   - Remaining testing limitation: frontend UI workflows are verified via manual browser testing, `npm run lint`, and `npm run build` (automated Chrome DevTools browser tests were not executed in this environment)
+
+- **Phase 10G (Final Frontend Integration, Responsive Design & UI Polish):**
+  - Added custom `InfraResolve` SVG favicon (`frontend/public/favicon.svg`), route-aware browser page titles (`RouteTitleSync` in `App.jsx`), and removed unused default Vite CSS (`App.css`, `index.css`) and temporary developer-only preview pages/routes
+  - Improved responsive wrapping (`min-width: 0`, `overflow-wrap: anywhere` on complaint titles/metadata, tightened mobile lightbox padding) without masking layout overflow via `overflow-x: hidden`
+  - Enhanced keyboard accessibility with `:focus-visible` outlines on navigation links, menu/close buttons, and password toggles, focus restoration in `PhotoModal`, and `Escape` / `aria-expanded` / `aria-controls` / focus restoration on the mobile sidebar drawer
+  - Added clickable `InfraResolve` branding in `Sidebar` routing to the user's role-specific dashboard, a clickable sidebar profile card, a top `Navbar` displaying the current page title and compact avatar dropdown (`My Profile`, `Logout`), and read-only `ProfilePage` (`/profile`) for all four roles
+  - Applied Modern Minimalism + Subtle Glassmorphism visual polish (`#0F172A` sidebar, `#2563EB` primary blue / `#1D4ED8` hover, `#F8FAFC` page background, `#FFFFFF` solid auth cards and cards, `#E2E8F0` borders, `#475569` secondary text, updated status badge palette, clickable student/staff stat cards, `Trending Issues on Campus` dashboard section, `ComplaintProgress` lifecycle indicator, and readable `27 Dec 2026, 3:17 PM` local date formatting)
+  - Manually verified in browser across all Phase 10G workflows: login design and profile navigation (`/profile` and navbar avatar dropdown), complete removal of the temporary winter animation, clickable dashboard statistics and complaint filters, Trending Issues and Same Issue voting, `ComplaintProgress` indicator, status colors and readable dates, responsive layouts and keyboard accessibility, sticky `100dvh` sidebar and frosted navbar, and preserved Complaint #3 history and historical photo evidence
+  - Known limitations: automated Chrome DevTools browser tests were not executed (UI verified via manual browser testing, `npm run lint`, and `npm run build`); `Trending Issues on Campus` rankings are limited to the discovery API result set (up to 100 active complaints); native HTML `<select>` dropdown rendering in Chrome DevTools mobile emulation is retained
 
 ---
 
