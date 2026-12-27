@@ -82,6 +82,13 @@ InfraResolve is a role-based infrastructure issue tracking and resolution platfo
   - Verified development database (`infraresolve`) and all `7` uploaded photos in `backend/uploads` remained completely unchanged
   - Remaining audit findings deferred to Phase 12 / future improvements: `AUD-01` (env-parameterized `DB_URL` & reverse-proxy forwarded headers), `AUD-02` (optional `@EntityGraph` for N+1 queries), `AUD-03` (reverse-proxy auth rate limiting), `AUD-05` (DevTools exclusion check in production JAR), `AUD-06` (persistent storage & backups), `AUD-07` (100-result discovery limit), `AUD-08` (Windows symlink test skip), `AUD-09` (Maven CVE plugin not configured)
 
+- **Phase 11C (Authentication & Security Testing):**
+  - Restarted the persistent Spring Boot development backend on port `8080` so the Phase 11B `GlobalExceptionHandler` logging implementation is active (`ADMIN_BOOTSTRAP_ENABLED=false`, `ESCALATION_ENABLED=true`)
+  - Verified authentication, registration mass-assignment resistance, role-based authorization matrix (`STUDENT`, `STAFF`, `DEPARTMENT_OFFICIAL`, `ADMIN`), cross-complaint historical evidence IDOR protection, cross-session/post-logout CSRF rejection, parameterized SQLi resistance, and file upload security
+  - Added `SecurityRegressionIntegrationTest` (`3` tests) and executed the full backend suite against `infraresolve_test`: `17` test classes, `66` tests run, `65` passed, `0` failed, `0` errors, `1` skipped (`FileStorageServiceTest` conditional Windows symlink test)
+  - Verified development database (`infraresolve`) and all `7` uploaded photos remained unchanged
+  - Remaining security limitations / deferred production requirements: authentication rate limiting (`AUD-03`), HTTPS `Secure` cookies & reverse-proxy forwarded headers (`AUD-01`), Maven transitive CVE verification (`AUD-09`), and absence of automated browser/penetration testing
+
 ---
 
 ## Documentation
