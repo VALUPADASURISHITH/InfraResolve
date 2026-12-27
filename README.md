@@ -51,8 +51,15 @@ InfraResolve is a role-based infrastructure issue tracking and resolution platfo
   - `DepartmentComplaintDetailPage` (`/department/complaints/:id`) with authorized before/after photo display and status-restricted actions (`ASSIGNED`/`REOPENED` acknowledge, `IN_PROGRESS` expected date & multipart resolution, `RESOLVED`/`CLOSED` read-only)
   - Manually verified in browser across department login, dashboard statistics, listing/filtering/sorting, acknowledgment, expected resolution date, resolution note, and before/after photo display
 
+- **Phase 10E (Administrator Dashboard & User Management):**
+  - `adminApi.js` integrating `/api/admin/complaints`, `/api/admin/complaints/escalated`, `/api/admin/users`, `/api/admin/users/{id}/active`, and `/api/admin/departments`
+  - Functional `AdminDashboardPage` (`/admin/dashboard`) with real complaint/user statistics, department-wise summary table, and recent complaints
+  - `AdminComplaintsPage` (`/admin/complaints`) with status/category/local-department filters and sorting, `AdminEscalatedComplaintsPage` (`/admin/escalated-complaints`), and read-only `AdminComplaintDetailPage` (`/admin/complaints/:id`)
+  - `AdminUsersPage` (`/admin/users`) with user search/filtering, `Create User` form (all 4 roles, conditional department dropdown), and confirmed `Activate`/`Deactivate` with self-deactivation disabled
+  - Manually verified in browser across all seven Phase 10E checks: administrator login, dashboard statistics and department summary, all-complaints oversight filtering/sorting, read-only complaint details with before/after photos, escalated complaints monitoring, user creation, and user activation/deactivation with self-deactivation protection
+
 ### Planned (Future Phases — Not Yet Implemented)
-- Admin dashboard, historical evidence timeline, and reporter confirmation/reopening UI (Phase 10E+)
+- Historical evidence timeline and reporter confirmation/reopening UI (Phase 10F)
 
 ---
 
