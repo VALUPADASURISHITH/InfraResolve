@@ -1,12 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { getComplaintById } from '../api/complaintApi.js';
+import { getComplaintById, getComplaintHistory } from '../api/complaintApi.js';
 import {
   acknowledgeComplaint,
   resolveComplaint,
   updateExpectedResolution,
 } from '../api/departmentApi.js';
 import { Button } from '../components/Button.jsx';
+import { ComplaintEvidence } from '../components/ComplaintEvidence.jsx';
+import { ComplaintHistory } from '../components/ComplaintHistory.jsx';
 import { ErrorMessage } from '../components/ErrorMessage.jsx';
 import { LoadingSpinner } from '../components/LoadingSpinner.jsx';
 import { PageHeader } from '../components/PageHeader.jsx';
@@ -35,8 +37,10 @@ export function DepartmentComplaintDetailPage() {
   const [complaint, setComplaint] = useState(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
-  const [beforeImgError, setBeforeImgError] = useState(false);
-  const [afterImgError, setAfterImgError] = useState(false);
+
+  const [history, setHistory] = useState([]);
+  const [historyLoading, setHistoryLoading] = useState(true);
+  const [historyError, setHistoryError] = useState(null);
 
   const [actionSuccess, setActionSuccess] = useState('');
   const [actionError, setActionError] = useState(null);
@@ -52,11 +56,22 @@ export function DepartmentComplaintDetailPage() {
   const [resolveFieldErrors, setResolveFieldErrors] = useState({});
   const [resolving, setResolving] = useState(false);
 
+  const loadHistory = useCallback(async () => {
+    setHistoryLoading(true);
+    setHistoryError(null);
+    try {
+      const data = await getComplaintHistory(id);
+      setHistory(Array.isArray(data) ? data : []);
+    } catch (err) {
+      setHistoryError(err.message || 'Unable to load complaint history.');
+    } finally {
+      setHistoryLoading(false);
+    }
+  }, [id]);
+
   async function refreshComplaint() {
     setLoading(true);
     setLoadError(null);
-    setBeforeImgError(false);
-    setAfterImgError(false);
     try {
       const data = await getComplaintById(id);
       setComplaint(data);
@@ -73,23 +88,29 @@ export function DepartmentComplaintDetailPage() {
     async function fetchDetail() {
       setLoading(true);
       setLoadError(null);
-      setBeforeImgError(false);
-      setAfterImgError(false);
-      try {
-        const data = await getComplaintById(id);
-        if (active) {
-          setComplaint(data);
-          setExpectedDateLocal(toLocalDateTimeInput(data.expectedResolutionAt));
-        }
-      } catch (err) {
-        if (active) {
-          setLoadError(err.message || 'Unable to load complaint details.');
-        }
-      } finally {
-        if (active) {
-          setLoading(false);
-        }
+      setHistoryLoading(true);
+      setHistoryError(null);
+      const [detailResult, historyResult] = await Promise.allSettled([
+        getComplaintById(id),
+        getComplaintHistory(id),
+      ]);
+      if (!active) {
+        return;
       }
+      if (detailResult.status === 'fulfilled') {
+        setComplaint(detailResult.value);
+        setExpectedDateLocal(toLocalDateTimeInput(detailResult.value.expectedResolutionAt));
+      } else {
+        setLoadError(detailResult.reason?.message || 'Unable to load complaint details.');
+      }
+      setLoading(false);
+
+      if (historyResult.status === 'fulfilled') {
+        setHistory(Array.isArray(historyResult.value) ? historyResult.value : []);
+      } else {
+        setHistoryError(historyResult.reason?.message || 'Unable to load complaint history.');
+      }
+      setHistoryLoading(false);
     }
     fetchDetail();
     return () => {
@@ -111,6 +132,7 @@ export function DepartmentComplaintDetailPage() {
         const latest = await getComplaintById(id);
         setComplaint(latest);
         setExpectedDateLocal(toLocalDateTimeInput(latest.expectedResolutionAt));
+        await loadHistory();
       } catch {
         // Ignore secondary refresh error; primary conflict message still shows
       }
@@ -142,6 +164,7 @@ export function DepartmentComplaintDetailPage() {
       setComplaint(updated);
       setExpectedDateLocal(toLocalDateTimeInput(updated.expectedResolutionAt));
       setActionSuccess('Complaint acknowledged and moved to In Progress.');
+      await loadHistory();
     } catch (err) {
       await handleConflictRefresh(err, 'Unable to acknowledge complaint.');
     } finally {
@@ -177,6 +200,7 @@ export function DepartmentComplaintDetailPage() {
       setComplaint(updated);
       setExpectedDateLocal(toLocalDateTimeInput(updated.expectedResolutionAt));
       setActionSuccess('Expected resolution date updated.');
+      await loadHistory();
     } catch (err) {
       await handleConflictRefresh(err, 'Unable to update expected resolution date.');
     } finally {
@@ -268,9 +292,9 @@ export function DepartmentComplaintDetailPage() {
       const updated = await resolveComplaint(complaint.id, formData);
       handleRemoveAfterPhoto();
       setResolutionNote('');
-      setAfterImgError(false);
       setComplaint(updated);
       setActionSuccess('Complaint resolved and awaiting confirmation from the original reporter.');
+      await loadHistory();
     } catch (err) {
       await handleConflictRefresh(err, 'Unable to resolve complaint.');
     } finally {
@@ -414,37 +438,7 @@ export function DepartmentComplaintDetailPage() {
             )}
           </section>
 
-          <div className="grid-2">
-            <section className="card stack-sm">
-              <h3 className="card-title">Original Before-Photo</h3>
-              {beforeImgError ? (
-                <p className="ir-field-helper">Unable to load before-photo.</p>
-              ) : (
-                <img
-                  src={`/api/complaints/${complaint.id}/photo`}
-                  alt={`Before repair for complaint ${complaint.id}`}
-                  className="ir-evidence-img"
-                  onError={() => setBeforeImgError(true)}
-                />
-              )}
-            </section>
-
-            {complaint.afterPhotoUrl && (
-              <section className="card stack-sm">
-                <h3 className="card-title">Current After-Repair Photo</h3>
-                {afterImgError ? (
-                  <p className="ir-field-helper">Unable to load after-photo.</p>
-                ) : (
-                  <img
-                    src={complaint.afterPhotoUrl}
-                    alt={`After repair for complaint ${complaint.id}`}
-                    className="ir-evidence-img"
-                    onError={() => setAfterImgError(true)}
-                  />
-                )}
-              </section>
-            )}
-          </div>
+          <ComplaintEvidence complaint={complaint} />
 
           {canAcknowledge && (
             <section className="card stack-md">
@@ -587,6 +581,13 @@ export function DepartmentComplaintDetailPage() {
               </section>
             </div>
           )}
+
+          <ComplaintHistory
+            history={history}
+            loading={historyLoading}
+            error={historyError}
+            onRetry={loadHistory}
+          />
         </div>
       )}
     </div>
