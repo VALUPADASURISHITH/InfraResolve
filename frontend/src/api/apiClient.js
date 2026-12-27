@@ -9,6 +9,11 @@ export class ApiError extends Error {
 
 let cachedCsrfToken = null;
 let cachedCsrfHeader = 'X-CSRF-TOKEN';
+let unauthorizedHandler = null;
+
+export function setUnauthorizedHandler(handler) {
+  unauthorizedHandler = handler;
+}
 
 export async function fetchCsrfToken() {
   const response = await fetch('/api/auth/csrf', {
@@ -73,6 +78,9 @@ export async function apiRequest(path, options = {}) {
   const payload = isJson ? await response.json() : await response.text();
 
   if (!response.ok) {
+    if (response.status === 401 && unauthorizedHandler && !options.skipUnauthorizedHandler) {
+      unauthorizedHandler();
+    }
     const message =
       (isJson && payload && payload.message) ||
       `Request failed with status ${response.status}`;
@@ -83,18 +91,18 @@ export async function apiRequest(path, options = {}) {
   return payload;
 }
 
-export function apiGet(path) {
-  return apiRequest(path, { method: 'GET' });
+export function apiGet(path, options = {}) {
+  return apiRequest(path, { ...options, method: 'GET' });
 }
 
-export function apiPost(path, body) {
-  return apiRequest(path, { method: 'POST', body });
+export function apiPost(path, body, options = {}) {
+  return apiRequest(path, { ...options, method: 'POST', body });
 }
 
-export function apiPut(path, body) {
-  return apiRequest(path, { method: 'PUT', body });
+export function apiPut(path, body, options = {}) {
+  return apiRequest(path, { ...options, method: 'PUT', body });
 }
 
-export function apiDelete(path) {
-  return apiRequest(path, { method: 'DELETE' });
+export function apiDelete(path, options = {}) {
+  return apiRequest(path, { ...options, method: 'DELETE' });
 }
