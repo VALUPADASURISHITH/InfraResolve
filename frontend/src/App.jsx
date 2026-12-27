@@ -1,19 +1,75 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { LoadingSpinner } from './components/LoadingSpinner.jsx';
+import { ProtectedRoute, PublicOnlyRoute } from './components/RouteGuards.jsx';
+import { AuthProvider } from './context/AuthContext.jsx';
+import { useAuth } from './context/useAuth.js';
 import { DashboardLayout } from './layouts/DashboardLayout.jsx';
+import { AdminDashboardPage } from './pages/AdminDashboardPage.jsx';
+import { DepartmentDashboardPage } from './pages/DepartmentDashboardPage.jsx';
 import { FoundationOverviewPage } from './pages/FoundationOverviewPage.jsx';
+import { LoginPage } from './pages/LoginPage.jsx';
+import { NotFoundPage } from './pages/NotFoundPage.jsx';
+import { RegisterPage } from './pages/RegisterPage.jsx';
+import { StudentDashboardPage } from './pages/StudentDashboardPage.jsx';
 import { UiDesignSystemPage } from './pages/UiDesignSystemPage.jsx';
+import { getDashboardPathForRole } from './utils/roleConfig.js';
+
+function HomeRedirect() {
+  const { user, isInitializing } = useAuth();
+  if (isInitializing) {
+    return (
+      <div className="ir-route-loading">
+        <LoadingSpinner label="Verifying session..." />
+      </div>
+    );
+  }
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+  return <Navigate to={getDashboardPathForRole(user.role)} replace />;
+}
 
 function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route element={<DashboardLayout />}>
-          <Route path="/" element={<FoundationOverviewPage />} />
-          <Route path="/design-system" element={<UiDesignSystemPage />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Route>
-      </Routes>
-    </BrowserRouter>
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<HomeRedirect />} />
+
+          <Route element={<PublicOnlyRoute />}>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+          </Route>
+
+          <Route element={<ProtectedRoute allowedRoles={['STUDENT', 'STAFF']} />}>
+            <Route element={<DashboardLayout />}>
+              <Route path="/student/dashboard" element={<StudentDashboardPage />} />
+            </Route>
+          </Route>
+
+          <Route element={<ProtectedRoute allowedRoles={['DEPARTMENT_OFFICIAL']} />}>
+            <Route element={<DashboardLayout />}>
+              <Route path="/department/dashboard" element={<DepartmentDashboardPage />} />
+            </Route>
+          </Route>
+
+          <Route element={<ProtectedRoute allowedRoles={['ADMIN']} />}>
+            <Route element={<DashboardLayout />}>
+              <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
+            </Route>
+          </Route>
+
+          {import.meta.env.DEV && (
+            <Route element={<DashboardLayout />}>
+              <Route path="/_dev/foundation" element={<FoundationOverviewPage />} />
+              <Route path="/_dev/design-system" element={<UiDesignSystemPage />} />
+            </Route>
+          )}
+
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
   );
 }
 

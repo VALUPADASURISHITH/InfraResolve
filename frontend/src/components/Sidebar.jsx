@@ -1,11 +1,11 @@
 import { NavLink } from 'react-router-dom';
-
-const NAV_ITEMS = [
-  { to: '/', label: 'Workspace Overview', end: true },
-  { to: '/design-system', label: 'UI Design System', end: false },
-];
+import { useAuth } from '../context/useAuth.js';
+import { getNavItemsForRole, getRoleLabel } from '../utils/roleConfig.js';
 
 export function Sidebar({ isOpen, onClose }) {
+  const { user } = useAuth();
+  const navItems = getNavItemsForRole(user?.role);
+
   return (
     <>
       {isOpen && (
@@ -36,24 +36,63 @@ export function Sidebar({ isOpen, onClose }) {
         </div>
 
         <nav className="ir-nav">
-          <p className="ir-nav-section">Foundation</p>
-          {NAV_ITEMS.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.end}
-              onClick={onClose}
-              className={({ isActive }) =>
-                `ir-nav-link ${isActive ? 'ir-nav-link-active' : ''}`.trim()
-              }
-            >
-              {item.label}
-            </NavLink>
-          ))}
+          <p className="ir-nav-section">Workspace</p>
+          {navItems.map((item) =>
+            item.upcoming ? (
+              <div
+                key={item.label}
+                className="ir-nav-upcoming"
+                aria-disabled="true"
+              >
+                <span>{item.label}</span>
+                <span className="ir-soon-pill">Upcoming</span>
+              </div>
+            ) : (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                onClick={onClose}
+                className={({ isActive }) =>
+                  `ir-nav-link ${isActive ? 'ir-nav-link-active' : ''}`.trim()
+                }
+              >
+                {item.label}
+              </NavLink>
+            ),
+          )}
+
+          {import.meta.env.DEV && (
+            <>
+              <p className="ir-nav-section" style={{ marginTop: '16px' }}>
+                Developer Tools
+              </p>
+              <NavLink
+                to="/_dev/foundation"
+                onClick={onClose}
+                className={({ isActive }) =>
+                  `ir-nav-link ${isActive ? 'ir-nav-link-active' : ''}`.trim()
+                }
+              >
+                Foundation Overview
+              </NavLink>
+              <NavLink
+                to="/_dev/design-system"
+                onClick={onClose}
+                className={({ isActive }) =>
+                  `ir-nav-link ${isActive ? 'ir-nav-link-active' : ''}`.trim()
+                }
+              >
+                UI Design System
+              </NavLink>
+            </>
+          )}
         </nav>
 
         <div className="ir-sidebar-footer">
-          <p className="ir-sidebar-meta">Phase 10A &middot; UI Foundation</p>
+          <p className="ir-sidebar-meta">
+            {user ? getRoleLabel(user.role) : 'Not signed in'}
+          </p>
         </div>
       </aside>
     </>

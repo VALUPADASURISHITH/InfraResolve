@@ -176,18 +176,56 @@
 .ir-navbar-right {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
+  flex-shrink: 0;
 }
 
-.ir-session-pill {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--color-navy-700);
-  background-color: var(--color-navy-50);
-  border: 1px solid var(--color-navy-100);
-  padding: 4px 10px;
+.ir-user-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.25;
+}
+
+.ir-user-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.ir-user-role {
+  font-size: 11px;
+  color: var(--color-text-secondary);
+}
+
+.ir-nav-upcoming {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  color: #94a3b8;
+  cursor: default;
+}
+
+.ir-soon-pill {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  padding: 1px 6px;
   border-radius: 999px;
-  white-space: nowrap;
+  background-color: rgba(255, 255, 255, 0.08);
+  color: #cbd5e1;
+}
+
+.ir-route-loading {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--color-bg-page);
 }
 
 /* Content Area */
@@ -245,7 +283,8 @@
 }
 
 @media (max-width: 560px) {
-  .ir-navbar-context {
+  .ir-navbar-context,
+  .ir-user-meta {
     display: none;
   }
 }
