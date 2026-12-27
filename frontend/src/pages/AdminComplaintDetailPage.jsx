@@ -4,6 +4,7 @@ import { getComplaintById, getComplaintHistory } from '../api/complaintApi.js';
 import { Button } from '../components/Button.jsx';
 import { ComplaintEvidence } from '../components/ComplaintEvidence.jsx';
 import { ComplaintHistory } from '../components/ComplaintHistory.jsx';
+import { ComplaintProgress } from '../components/ComplaintProgress.jsx';
 import { ErrorMessage } from '../components/ErrorMessage.jsx';
 import { LoadingSpinner } from '../components/LoadingSpinner.jsx';
 import { PageHeader } from '../components/PageHeader.jsx';
@@ -119,6 +120,8 @@ export function AdminComplaintDetailPage() {
             </div>
 
             <p>{complaint.description}</p>
+
+            <ComplaintProgress status={complaint.status} />
 
             <div className="ir-detail-grid">
               <div>

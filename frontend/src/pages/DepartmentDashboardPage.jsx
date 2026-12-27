@@ -6,6 +6,7 @@ import { EmptyState } from '../components/EmptyState.jsx';
 import { ErrorMessage } from '../components/ErrorMessage.jsx';
 import { LoadingSpinner } from '../components/LoadingSpinner.jsx';
 import { PageHeader } from '../components/PageHeader.jsx';
+import { StatCard } from '../components/StatCard.jsx';
 import { EscalatedBadge, StatusBadge } from '../components/StatusBadge.jsx';
 import { useAuth } from '../context/useAuth.js';
 import { formatDateTime } from '../utils/statusConfig.js';
@@ -93,37 +94,19 @@ export function DepartmentDashboardPage() {
       {!loading && !error && (
         <>
           <section className="ir-stats-grid" aria-label="Department complaint summary">
-            <div className="ir-stat-card">
-              <p className="ir-stat-label">Total Assigned</p>
-              <p className="ir-stat-value">{totalAssigned}</p>
-            </div>
-            <div className="ir-stat-card">
-              <p className="ir-stat-label">Awaiting Acknowledgment</p>
-              <p className="ir-stat-value">{awaitingAck}</p>
-            </div>
-            <div className="ir-stat-card">
-              <p className="ir-stat-label">In Progress</p>
-              <p className="ir-stat-value">{inProgress}</p>
-            </div>
-            <div className="ir-stat-card">
-              <p className="ir-stat-label">Reopened</p>
-              <p className="ir-stat-value">{reopened}</p>
-            </div>
-            <div className="ir-stat-card">
-              <p className="ir-stat-label">Resolved</p>
-              <p className="ir-stat-value">{resolved}</p>
-            </div>
-            <div className="ir-stat-card">
-              <p className="ir-stat-label">Closed</p>
-              <p className="ir-stat-value">{closed}</p>
-            </div>
-            <div className="ir-stat-card">
-              <p className="ir-stat-label">Active Escalated</p>
-              <p className="ir-stat-value">{activeEscalated}</p>
-              <p className="ir-field-helper">
-                {historicalEscalated} total with historical escalation flag
-              </p>
-            </div>
+            <StatCard label="Total Assigned" value={totalAssigned} icon="total" tone="navy" />
+            <StatCard label="Awaiting Acknowledgment" value={awaitingAck} icon="clock" tone="blue" />
+            <StatCard label="In Progress" value={inProgress} icon="progress" tone="amber" />
+            <StatCard label="Reopened" value={reopened} icon="reopened" tone="amber" />
+            <StatCard label="Resolved" value={resolved} icon="resolved" tone="green" />
+            <StatCard label="Closed" value={closed} icon="closed" tone="slate" />
+            <StatCard
+              label="Active Escalated"
+              value={activeEscalated}
+              helper={`${historicalEscalated} total with historical escalation flag`}
+              icon="alert"
+              tone="red"
+            />
           </section>
 
           <section className="card stack-md">

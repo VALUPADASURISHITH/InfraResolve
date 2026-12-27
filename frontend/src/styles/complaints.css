@@ -10,6 +10,79 @@
   border-radius: var(--radius-lg);
   padding: 16px;
   box-shadow: var(--shadow-sm);
+  transition: box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.ir-stat-card:hover {
+  box-shadow: var(--shadow-md);
+}
+
+.ir-stat-card-link {
+  display: block;
+  cursor: pointer;
+  transition: box-shadow 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.ir-stat-card-link:hover {
+  border-color: var(--color-navy-700);
+  transform: translateY(-1px);
+}
+
+.ir-stat-card-link:focus-visible {
+  outline: 2px solid var(--color-navy-700);
+  outline-offset: 2px;
+}
+
+.ir-stat-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ir-stat-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-md);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.ir-stat-svg {
+  width: 17px;
+  height: 17px;
+}
+
+.ir-stat-icon-navy {
+  background-color: #e2e8f0;
+  color: #0f172a;
+}
+
+.ir-stat-icon-blue {
+  background-color: #dbeafe;
+  color: #2563eb;
+}
+
+.ir-stat-icon-amber {
+  background-color: #fef3c7;
+  color: #b45309;
+}
+
+.ir-stat-icon-green {
+  background-color: #d1fae5;
+  color: #047857;
+}
+
+.ir-stat-icon-red {
+  background-color: #fee2e2;
+  color: #b91c1c;
+}
+
+.ir-stat-icon-slate {
+  background-color: #f1f5f9;
+  color: #475569;
 }
 
 .ir-stat-label {
@@ -22,7 +95,7 @@
   font-size: 24px;
   font-weight: 700;
   color: var(--color-navy-900);
-  margin-top: 4px;
+  margin-top: 6px;
 }
 
 .ir-filter-bar {
@@ -89,6 +162,12 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
+  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.ir-complaint-item:hover {
+  box-shadow: var(--shadow-md);
+  border-color: var(--color-border-strong);
 }
 
 .ir-complaint-top {
@@ -103,14 +182,17 @@
   font-size: 15px;
   font-weight: 600;
   color: var(--color-navy-900);
+  overflow-wrap: anywhere;
 }
 
 .ir-complaint-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 16px;
-  font-size: 12px;
-  color: var(--color-text-secondary);
+  gap: 8px 18px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #475569;
+  overflow-wrap: anywhere;
 }
 
 .ir-complaint-actions {
@@ -316,6 +398,104 @@
   border-radius: var(--radius-md);
 }
 
+/* Complaint Lifecycle Progress Indicator */
+.ir-progress {
+  list-style: none;
+  margin: 0;
+  padding: 12px 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  background-color: var(--color-bg-subtle);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.ir-progress-compact {
+  padding: 8px 12px;
+  gap: 8px 14px;
+}
+
+.ir-progress-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+
+.ir-progress-dot {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  background-color: #e2e8f0;
+  color: #475569;
+  flex-shrink: 0;
+}
+
+.ir-progress-compact .ir-progress-dot {
+  width: 18px;
+  height: 18px;
+  font-size: 10px;
+}
+
+.ir-progress-step-done {
+  color: #166534;
+}
+
+.ir-progress-step-done .ir-progress-dot {
+  background-color: #dcfce7;
+  color: #166534;
+  border: 1px solid #86efac;
+}
+
+.ir-progress-step-current {
+  color: #1d4ed8;
+  font-weight: 600;
+}
+
+.ir-progress-step-current .ir-progress-dot {
+  background-color: #2563eb;
+  color: #ffffff;
+}
+
+.ir-progress-reopened {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background-color: #ffedd5;
+  border: 1px solid #fed7aa;
+  color: #9a3412;
+  font-size: 13px;
+}
+
+.ir-progress-reopened-compact {
+  padding: 8px 10px;
+  font-size: 12px;
+}
+
+.ir-progress-reopened-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background-color: #c2410c;
+  margin-top: 6px;
+  flex-shrink: 0;
+}
+
+.ir-progress-reopened-title {
+  font-weight: 600;
+}
+
 .ir-info-banner {
   padding: 10px 14px;
   border-radius: var(--radius-md);
@@ -352,6 +532,10 @@
   white-space: nowrap;
 }
 
+.ir-table tbody tr:hover {
+  background-color: var(--color-bg-subtle);
+}
+
 @media (max-width: 960px) {
   .ir-stats-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -362,5 +546,9 @@
   .ir-stats-grid,
   .ir-detail-grid {
     grid-template-columns: 1fr;
+  }
+
+  .ir-lightbox-backdrop {
+    padding: 12px;
   }
 }

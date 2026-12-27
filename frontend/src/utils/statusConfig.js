@@ -16,6 +16,18 @@ export function getStatusMeta(status) {
   );
 }
 
+const DATE_PART_FORMAT = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+});
+
+const TIME_PART_FORMAT = new Intl.DateTimeFormat('en-US', {
+  hour: 'numeric',
+  minute: '2-digit',
+  hour12: true,
+});
+
 export function formatDateTime(isoValue) {
   if (!isoValue) {
     return '—';
@@ -24,5 +36,5 @@ export function formatDateTime(isoValue) {
   if (Number.isNaN(date.getTime())) {
     return '—';
   }
-  return date.toLocaleString();
+  return `${DATE_PART_FORMAT.format(date)}, ${TIME_PART_FORMAT.format(date)}`;
 }

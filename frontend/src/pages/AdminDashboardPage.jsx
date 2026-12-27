@@ -11,6 +11,7 @@ import { EmptyState } from '../components/EmptyState.jsx';
 import { ErrorMessage } from '../components/ErrorMessage.jsx';
 import { LoadingSpinner } from '../components/LoadingSpinner.jsx';
 import { PageHeader } from '../components/PageHeader.jsx';
+import { StatCard } from '../components/StatCard.jsx';
 import { EscalatedBadge, StatusBadge } from '../components/StatusBadge.jsx';
 import { useAuth } from '../context/useAuth.js';
 import { formatDateTime } from '../utils/statusConfig.js';
@@ -148,57 +149,26 @@ export function AdminDashboardPage() {
       {!loading && !error && (
         <>
           <section className="ir-stats-grid" aria-label="Complaint statistics">
-            <div className="ir-stat-card">
-              <p className="ir-stat-label">Total Complaints</p>
-              <p className="ir-stat-value">{totalComplaints}</p>
-            </div>
-            <div className="ir-stat-card">
-              <p className="ir-stat-label">Active Complaints</p>
-              <p className="ir-stat-value">{activeComplaints}</p>
-            </div>
-            <div className="ir-stat-card">
-              <p className="ir-stat-label">Awaiting Acknowledgment</p>
-              <p className="ir-stat-value">{awaitingAck}</p>
-            </div>
-            <div className="ir-stat-card">
-              <p className="ir-stat-label">In Progress</p>
-              <p className="ir-stat-value">{inProgress}</p>
-            </div>
-            <div className="ir-stat-card">
-              <p className="ir-stat-label">Awaiting Confirmation</p>
-              <p className="ir-stat-value">{awaitingConfirm}</p>
-            </div>
-            <div className="ir-stat-card">
-              <p className="ir-stat-label">Closed</p>
-              <p className="ir-stat-value">{closedCount}</p>
-            </div>
-            <div className="ir-stat-card">
-              <p className="ir-stat-label">Reopened</p>
-              <p className="ir-stat-value">{reopenedCount}</p>
-            </div>
-            <div className="ir-stat-card">
-              <p className="ir-stat-label">Escalated (Active / Historical)</p>
-              <p className="ir-stat-value">{activeEscalated} / {historicalEscalated}</p>
-            </div>
+            <StatCard label="Total Complaints" value={totalComplaints} icon="total" tone="navy" />
+            <StatCard label="Active Complaints" value={activeComplaints} icon="active" tone="blue" />
+            <StatCard label="Awaiting Acknowledgment" value={awaitingAck} icon="clock" tone="blue" />
+            <StatCard label="In Progress" value={inProgress} icon="progress" tone="amber" />
+            <StatCard label="Awaiting Confirmation" value={awaitingConfirm} icon="resolved" tone="green" />
+            <StatCard label="Closed" value={closedCount} icon="closed" tone="slate" />
+            <StatCard label="Reopened" value={reopenedCount} icon="reopened" tone="amber" />
+            <StatCard
+              label="Escalated (Active / Historical)"
+              value={`${activeEscalated} / ${historicalEscalated}`}
+              icon="alert"
+              tone="red"
+            />
           </section>
 
           <section className="ir-stats-grid" aria-label="User statistics">
-            <div className="ir-stat-card">
-              <p className="ir-stat-label">Total Users</p>
-              <p className="ir-stat-value">{totalUsers}</p>
-            </div>
-            <div className="ir-stat-card">
-              <p className="ir-stat-label">Active Users</p>
-              <p className="ir-stat-value">{activeUsers}</p>
-            </div>
-            <div className="ir-stat-card">
-              <p className="ir-stat-label">Inactive Users</p>
-              <p className="ir-stat-value">{inactiveUsers}</p>
-            </div>
-            <div className="ir-stat-card">
-              <p className="ir-stat-label">Department Officials</p>
-              <p className="ir-stat-value">{departmentOfficials}</p>
-            </div>
+            <StatCard label="Total Users" value={totalUsers} icon="users" tone="navy" />
+            <StatCard label="Active Users" value={activeUsers} icon="userCheck" tone="green" />
+            <StatCard label="Inactive Users" value={inactiveUsers} icon="userOff" tone="red" />
+            <StatCard label="Department Officials" value={departmentOfficials} icon="building" tone="blue" />
           </section>
 
           <section className="card stack-md">

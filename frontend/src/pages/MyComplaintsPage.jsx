@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { getMyComplaints } from '../api/complaintApi.js';
 import { Button } from '../components/Button.jsx';
+import { ComplaintProgress } from '../components/ComplaintProgress.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
 import { ErrorMessage } from '../components/ErrorMessage.jsx';
 import { LoadingSpinner } from '../components/LoadingSpinner.jsx';
@@ -9,8 +10,11 @@ import { PageHeader } from '../components/PageHeader.jsx';
 import { EscalatedBadge, StatusBadge } from '../components/StatusBadge.jsx';
 import { formatDateTime } from '../utils/statusConfig.js';
 
+const ACTIVE_STATUSES = new Set(['REPORTED', 'ASSIGNED', 'IN_PROGRESS', 'REOPENED']);
+
 const STATUS_OPTIONS = [
   { value: '', label: 'All Statuses' },
+  { value: 'ACTIVE', label: 'Active (All Open)' },
   { value: 'REPORTED', label: 'Reported' },
   { value: 'ASSIGNED', label: 'Assigned' },
   { value: 'IN_PROGRESS', label: 'In Progress' },
@@ -19,8 +23,13 @@ const STATUS_OPTIONS = [
   { value: 'REOPENED', label: 'Reopened' },
 ];
 
+const VALID_STATUS_VALUES = new Set(STATUS_OPTIONS.map((opt) => opt.value));
+
 export function MyComplaintsPage() {
-  const [statusFilter, setStatusFilter] = useState('');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const rawParam = searchParams.get('status') || '';
+  const statusFilter = VALID_STATUS_VALUES.has(rawParam) ? rawParam : '';
+
   const [complaints, setComplaints] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -31,9 +40,15 @@ export function MyComplaintsPage() {
     setLoading(true);
     setError(null);
     try {
-      const data = await getMyComplaints(selectedStatus);
+      const apiStatus = selectedStatus === 'ACTIVE' ? '' : selectedStatus;
+      const data = await getMyComplaints(apiStatus);
+      const list = Array.isArray(data) ? data : [];
+      const filtered =
+        selectedStatus === 'ACTIVE'
+          ? list.filter((item) => ACTIVE_STATUSES.has(item.status))
+          : list;
       if (reqId === requestIdRef.current) {
-        setComplaints(Array.isArray(data) ? data : []);
+        setComplaints(filtered);
       }
     } catch (err) {
       if (reqId === requestIdRef.current) {
@@ -52,9 +67,15 @@ export function MyComplaintsPage() {
       setLoading(true);
       setError(null);
       try {
-        const data = await getMyComplaints(statusFilter);
+        const apiStatus = statusFilter === 'ACTIVE' ? '' : statusFilter;
+        const data = await getMyComplaints(apiStatus);
+        const list = Array.isArray(data) ? data : [];
+        const filtered =
+          statusFilter === 'ACTIVE'
+            ? list.filter((item) => ACTIVE_STATUSES.has(item.status))
+            : list;
         if (reqId === requestIdRef.current) {
-          setComplaints(Array.isArray(data) ? data : []);
+          setComplaints(filtered);
         }
       } catch (err) {
         if (reqId === requestIdRef.current) {
@@ -68,6 +89,14 @@ export function MyComplaintsPage() {
     }
     fetchFiltered();
   }, [statusFilter]);
+
+  function handleStatusChange(nextStatus) {
+    if (nextStatus) {
+      setSearchParams({ status: nextStatus });
+    } else {
+      setSearchParams({});
+    }
+  }
 
   return (
     <div className="stack-lg">
@@ -91,7 +120,7 @@ export function MyComplaintsPage() {
               id="my-status-filter"
               className="ir-select"
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
+              onChange={(e) => handleStatusChange(e.target.value)}
             >
               {STATUS_OPTIONS.map((opt) => (
                 <option key={opt.value || 'ALL'} value={opt.value}>
@@ -104,7 +133,7 @@ export function MyComplaintsPage() {
             <Button
               variant="secondary"
               size="sm"
-              onClick={() => setStatusFilter('')}
+              onClick={() => handleStatusChange('')}
             >
               Clear Filter
             </Button>
@@ -128,11 +157,11 @@ export function MyComplaintsPage() {
           description={
             statusFilter
               ? 'No complaints match the selected status filter.'
-              : 'You have not reported any infrastructure issues yet.'
+              : 'You have not submitted any complaints yet.'
           }
           action={
             statusFilter ? (
-              <Button variant="secondary" size="sm" onClick={() => setStatusFilter('')}>
+              <Button variant="secondary" size="sm" onClick={() => handleStatusChange('')}>
                 Show All Complaints
               </Button>
             ) : (
@@ -165,6 +194,8 @@ export function MyComplaintsPage() {
                   <EscalatedBadge escalatedAt={c.escalatedAt} />
                 </div>
               </div>
+
+              {c.status !== 'CLOSED' && <ComplaintProgress status={c.status} compact />}
 
               <div className="ir-complaint-meta">
                 <span>Votes: {c.voteCount}</span>
