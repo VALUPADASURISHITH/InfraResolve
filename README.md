@@ -32,10 +32,14 @@ InfraResolve is a role-based infrastructure issue tracking and resolution platfo
   - React Router (`react-router-dom`) navigation shell with responsive `DashboardLayout`, `Sidebar`, `Navbar`, and `PageHeader`
   - Light enterprise theme (`theme.css`, `global.css`) and reusable components (`Button`, `Input`, `StatusBadge`, `EscalatedBadge`, `LoadingSpinner`, `ErrorMessage`, `EmptyState`)
   - Reusable Fetch API utility (`src/api/apiClient.js`) supporting relative `/api` URLs, session cookies (`credentials: 'include'`), JSON & `FormData`, and in-memory CSRF token management
-  - *Note:* Temporary foundation and design-system preview pages (`/`, `/design-system`) are included for development and will be replaced/restricted before production deployment.
+- **Phase 10B (Authentication & Role-Based Navigation):**
+  - `AuthContext` (`src/context/AuthContext.jsx`) restoring session state on startup via `GET /api/auth/me`, refreshing CSRF tokens on login/logout, and handling `401` session expiration
+  - Public routes (`/login`, `/register` for `STUDENT`/`STAFF`) and role-protected routes (`/student/dashboard`, `/department/dashboard`, `/admin/dashboard`) via `ProtectedRoute` and `PublicOnlyRoute`
+  - Role-specific `Sidebar` navigation (with upcoming workflows marked) and `Navbar` user/role/department display + logout
+  - Development-only preview routes (`/_dev/foundation`, `/_dev/design-system`) gated by `import.meta.env.DEV`
 
 ### Planned (Future Phases — Not Yet Implemented)
-- Frontend authentication pages (login/registration) and role-specific dashboards (Phase 10B+)
+- Role-specific complaint reporting, tracking, voting, resolution, and admin management pages (Phase 10C+)
 
 ---
 
