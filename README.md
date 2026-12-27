@@ -75,6 +75,13 @@ InfraResolve is a role-based infrastructure issue tracking and resolution platfo
   - Manually verified in browser across all Phase 10G workflows: login design and profile navigation (`/profile` and navbar avatar dropdown), complete removal of the temporary winter animation, clickable dashboard statistics and complaint filters, Trending Issues and Same Issue voting, `ComplaintProgress` indicator, status colors and readable dates, responsive layouts and keyboard accessibility, sticky `100dvh` sidebar and frosted navbar, and preserved Complaint #3 history and historical photo evidence
   - Known limitations: automated Chrome DevTools browser tests were not executed (UI verified via manual browser testing, `npm run lint`, and `npm run build`); `Trending Issues on Campus` rankings are limited to the discovery API result set (up to 100 active complaints); native HTML `<select>` dropdown rendering in Chrome DevTools mobile emulation is retained
 
+- **Phase 11B (Backend Regression & Database Testing):**
+  - Verified strict test database isolation (`infraresolve_test`, Hikari max pool size `3`, `@TempDir` photo storage, `app.escalation.enabled=false` except in dedicated scheduler smoke test)
+  - Implemented `AUD-04` SLF4J error logging in `GlobalExceptionHandler` for `FileStorageException` and unexpected `Exception` (logging only a fixed error description and exception class name without raw exception messages, stack traces, or credentials, while preserving HTTP `500` and generic client responses)
+  - Added `GlobalExceptionHandlerTest` (3 unit tests) and executed full backend suite (`.\mvnw.cmd clean test`): `16` test classes, `63` tests run, `62` passed, `0` failed, `0` errors, `1` skipped (`FileStorageServiceTest` conditional Windows symlink test)
+  - Verified development database (`infraresolve`) and all `7` uploaded photos in `backend/uploads` remained completely unchanged
+  - Remaining audit findings deferred to Phase 12 / future improvements: `AUD-01` (env-parameterized `DB_URL` & reverse-proxy forwarded headers), `AUD-02` (optional `@EntityGraph` for N+1 queries), `AUD-03` (reverse-proxy auth rate limiting), `AUD-05` (DevTools exclusion check in production JAR), `AUD-06` (persistent storage & backups), `AUD-07` (100-result discovery limit), `AUD-08` (Windows symlink test skip), `AUD-09` (Maven CVE plugin not configured)
+
 ---
 
 ## Documentation
