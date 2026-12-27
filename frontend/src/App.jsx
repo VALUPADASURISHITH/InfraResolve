@@ -4,7 +4,11 @@ import { ProtectedRoute, PublicOnlyRoute } from './components/RouteGuards.jsx';
 import { AuthProvider } from './context/AuthContext.jsx';
 import { useAuth } from './context/useAuth.js';
 import { DashboardLayout } from './layouts/DashboardLayout.jsx';
+import { AdminComplaintDetailPage } from './pages/AdminComplaintDetailPage.jsx';
+import { AdminComplaintsPage } from './pages/AdminComplaintsPage.jsx';
 import { AdminDashboardPage } from './pages/AdminDashboardPage.jsx';
+import { AdminEscalatedComplaintsPage } from './pages/AdminEscalatedComplaintsPage.jsx';
+import { AdminUsersPage } from './pages/AdminUsersPage.jsx';
 import { AssignedComplaintsPage } from './pages/AssignedComplaintsPage.jsx';
 import { DepartmentComplaintDetailPage } from './pages/DepartmentComplaintDetailPage.jsx';
 import { DepartmentDashboardPage } from './pages/DepartmentDashboardPage.jsx';
@@ -70,6 +74,10 @@ function App() {
           <Route element={<ProtectedRoute allowedRoles={['ADMIN']} />}>
             <Route element={<DashboardLayout />}>
               <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
+              <Route path="/admin/complaints" element={<AdminComplaintsPage />} />
+              <Route path="/admin/complaints/:id" element={<AdminComplaintDetailPage />} />
+              <Route path="/admin/escalated-complaints" element={<AdminEscalatedComplaintsPage />} />
+              <Route path="/admin/users" element={<AdminUsersPage />} />
             </Route>
           </Route>
 

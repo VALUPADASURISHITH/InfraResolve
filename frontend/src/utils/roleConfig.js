@@ -41,9 +41,9 @@ export function getNavItemsForRole(role) {
   if (role === 'ADMIN') {
     return [
       { to: '/admin/dashboard', label: 'Dashboard', end: true },
-      { label: 'All Complaints', upcoming: true },
-      { label: 'Escalated Complaints', upcoming: true },
-      { label: 'User Management', upcoming: true },
+      { to: '/admin/complaints', label: 'All Complaints', end: true },
+      { to: '/admin/escalated-complaints', label: 'Escalated Complaints', end: true },
+      { to: '/admin/users', label: 'User Management', end: true },
     ];
   }
   return [];
