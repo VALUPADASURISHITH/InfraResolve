@@ -28,9 +28,14 @@ InfraResolve is a role-based infrastructure issue tracking and resolution platfo
   - Reporter reopening (`PUT /api/complaints/{id}/reopen`, `RESOLVED -> REOPENED`, mandatory trimmed `reason` and `expectedResolvedAt`)
   - Reopened acknowledgment (`PUT /api/department/complaints/{id}/acknowledge`, `REOPENED -> IN_PROGRESS`, preserving `firstResponseAt` and `escalatedAt`)
   - Historical repair evidence (`complaint_history.evidence_photo_path`, `GET /api/complaints/{id}/history/{historyId}/photo`, `evidencePhotoUrl` in `ComplaintHistoryResponse`)
+- **Phase 10A (Frontend Foundation & UI Design System):**
+  - React Router (`react-router-dom`) navigation shell with responsive `DashboardLayout`, `Sidebar`, `Navbar`, and `PageHeader`
+  - Light enterprise theme (`theme.css`, `global.css`) and reusable components (`Button`, `Input`, `StatusBadge`, `EscalatedBadge`, `LoadingSpinner`, `ErrorMessage`, `EmptyState`)
+  - Reusable Fetch API utility (`src/api/apiClient.js`) supporting relative `/api` URLs, session cookies (`credentials: 'include'`), JSON & `FormData`, and in-memory CSRF token management
+  - *Note:* Temporary foundation and design-system preview pages (`/`, `/design-system`) are included for development and will be replaced/restricted before production deployment.
 
 ### Planned (Future Phases — Not Yet Implemented)
-- Frontend authentication pages, complaint forms, and dashboards (Phase 10+)
+- Frontend authentication pages (login/registration) and role-specific dashboards (Phase 10B+)
 
 ---
 
