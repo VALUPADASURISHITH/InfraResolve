@@ -124,6 +124,29 @@ public class SecurityConfig {
                 )
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.GET, "/api/health", "/api/auth/csrf").permitAll()
+                        .requestMatchers(HttpMethod.GET,
+                                "/",
+                                "/index.html",
+                                "/favicon.svg",
+                                "/assets/**",
+                                "/login",
+                                "/register",
+                                "/profile",
+                                "/student/dashboard",
+                                "/student/report-issue",
+                                "/student/my-complaints",
+                                "/student/discover",
+                                "/student/voted-issues",
+                                "/student/complaints/*",
+                                "/department/dashboard",
+                                "/department/complaints",
+                                "/department/complaints/*",
+                                "/admin/dashboard",
+                                "/admin/complaints",
+                                "/admin/complaints/*",
+                                "/admin/escalated-complaints",
+                                "/admin/users"
+                        ).permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/categories").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/complaints").hasAnyRole("STUDENT", "STAFF")
