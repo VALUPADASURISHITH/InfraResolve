@@ -106,6 +106,12 @@ InfraResolve is a role-based infrastructure issue tracking and resolution platfo
   - **Phase 11 Completion Status:** Phase 11A (Complete codebase audit), Phase 11B (Backend regression & database testing, including `AUD-04` safe server error logging), Phase 11C (Authentication, authorization & security testing), Phase 11D (Frontend integration & edge-case testing), and Phase 11E (Final fixes & complete project verification) are **completed**; **Phase 12 (Production Deployment)** is **pending** (not yet deployed)
   - **Remaining Limitations & Phase 12 Requirements:** Automated browser testing was unavailable; comprehensive external penetration testing has not been performed; multi-tab logout synchronization, `100`-result discovery limit, deferred N+1 query optimization (`AUD-02`), and conditional Windows symlink test skip (`AUD-08`) remain documented limitations. Pending Phase 12 requirements: `AUD-01` (production `DB_URL`, HTTPS, secure cookies, trusted reverse-proxy headers), `AUD-03` (login/registration rate limiting), `AUD-05` (production JAR DevTools exclusion check), `AUD-06` (persistent local upload storage and DB/photo backups), `AUD-09` (Maven dependency vulnerability verification), single-origin hosting with SPA fallback excluding `/api/**`, fresh production DB initialization, secure admin bootstrap, production scheduler configuration, public deployment URL, and production smoke testing
 
+- **Phase 12A (Production Configuration & Security — Local Preparation Completed, Not Yet Deployed):**
+  - **Implemented Production Configuration:** Added `backend/src/main/resources/application-prod.properties` requiring `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, and `UPLOAD_DIR` without local fallbacks, enforcing `ddl-auto=validate`, `open-in-view=false`, `UTC`, `sql.init.mode=never`, `SESSION_COOKIE_SECURE=true`, `HttpOnly`, `SameSite=Lax`, `FORWARD_HEADERS_STRATEGY=none`, `ADMIN_BOOTSTRAP_ENABLED=false`, and `ESCALATION_ENABLED=true` (`300000` ms)
+  - **Documentation & Proposed Deployment Config:** Created [docs/production-configuration.md](docs/production-configuration.md) covering environment variables, fresh production PostgreSQL initialization (`schema.sql` + `seed.sql`), one-time `AdminBootstrap`, persistent `UPLOAD_DIR` backup/restore procedures, and a proposed Nginx reverse-proxy HTTPS + rate-limiting template (`AUD-03`, not active until live deployment)
+  - **Verified Backend Suite:** `.\mvnw.cmd clean test` with `ProductionConfigTest` (`2` new property-level and storage-guard tests): `18` test classes, `68` tests run, `67` passed, `0` failed, `0` errors, `1` skipped (`FileStorageServiceTest` conditional Windows symlink test), Surefire duration `151.329s`, Maven total `3 minutes 3 seconds`, `BUILD SUCCESS`
+  - **Remaining Phase 12 Roadmap & Blockers:** `Phase 12B` (production build/packaging, isolated `prod` startup & missing-variable failure verification, JAR DevTools exclusion check `AUD-05`), `Phase 12C` (hosting selection & fresh DB setup), `Phase 12D` (live deployment with TLS/HTTPS & trusted proxy `AUD-01`, active reverse-proxy rate limiting `AUD-03`, persistent `UPLOAD_DIR` & backups `AUD-06`), `Phase 12E` (live production smoke testing & final docs), and `AUD-09` (Maven transitive CVE verification — unresolved offline)
+
 ---
 
 ## Documentation
@@ -118,6 +124,7 @@ InfraResolve is a role-based infrastructure issue tracking and resolution platfo
 - [docs/complaint-resolution-design.md](docs/complaint-resolution-design.md) — Complaint resolution, after-photo storage, and post-resolution behavior
 - [docs/automatic-escalation-design.md](docs/automatic-escalation-design.md) — 48-hour escalation rules, Spring Scheduler, locking, and admin tracking
 - [docs/reporter-verification-design.md](docs/reporter-verification-design.md) — Confirmation, reopening, multiple repair attempts, and historical photo access
+- [docs/production-configuration.md](docs/production-configuration.md) — Production environment variables, DB initialization, HTTPS/proxy rate limiting, and storage backup guide
 
 ---
 
