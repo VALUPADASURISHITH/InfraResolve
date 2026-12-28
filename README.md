@@ -89,6 +89,15 @@ InfraResolve is a role-based infrastructure issue tracking and resolution platfo
   - Verified development database (`infraresolve`) and all `7` uploaded photos remained unchanged
   - Remaining security limitations / deferred production requirements: authentication rate limiting (`AUD-03`), HTTPS `Secure` cookies & reverse-proxy forwarded headers (`AUD-01`), Maven transitive CVE verification (`AUD-09`), and absence of automated browser/penetration testing
 
+- **Phase 11D (Frontend Integration & Edge-Case Testing — Completed):**
+  - **User-Confirmed Manual Browser Verification (`24/24` passed, `0` failed; not automated browser tests):**
+    - Group 1 — Authentication & navigation (`6/6`): clean login page without snow, student login, session persistence on refresh, `/admin/dashboard` role redirect, logout, and back-button protection
+    - Group 2 — Student dashboard (`6/6`): clickable `Total`, `Active`, `Awaiting Confirmation`, and `Closed` stat cards, Trending Issues display, and empty search results
+    - Group 3 — Complaint details & historical evidence (`6/6`): Complaint #3 `CLOSED` status, `ComplaintProgress`, readable dates, all `10` history events, `PhotoModal` open, and `Escape` close with focus restoration
+    - Group 4 — Responsive design & accessibility (`6/6`): `360px` mobile, `768px` tablet, and `1440px` desktop layouts, sticky desktop sidebar, mobile drawer open/close, and visible keyboard `Tab` focus
+  - **Automated Frontend & Static Verification:** `npm run lint` (`46` files, `0` errors, `0` warnings), `npm run build` (`71` modules, `771ms`, `377.16 kB` JS, `25.12 kB` CSS), `npm audit --omit=dev` (`0` vulnerabilities), `git diff --check` (`0`), `0` hardcoded `localhost` API URLs, `0` unsafe HTML (`dangerouslySetInnerHTML`), `0` sensitive browser storage, `0` snow references, `0` unnecessary `console.*` calls, and `0` confirmed functional/security defects within tested scope
+  - **Known Limitations & Deferred Phase 12 Requirements:** Automated browser testing was unavailable; multi-tab logout synchronization, `100`-result discovery limit, deferred N+1 query optimization (`AUD-02`), and conditional Windows symlink test skip (`AUD-08`) remain documented limitations; comprehensive external penetration testing has not been performed; `AUD-01`, `AUD-03`, `AUD-05`, `AUD-06`, and `AUD-09` remain reserved for Phase 12
+
 ---
 
 ## Documentation
