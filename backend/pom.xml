@@ -15,6 +15,10 @@
 	<description>Infrastructure Issue Tracking and Resolution System</description>
 	<properties>
 		<java.version>25</java.version>
+		<postgresql.version>42.7.12</postgresql.version>
+		<jackson-bom.version>2.21.7</jackson-bom.version>
+		<tomcat.version>10.1.62</tomcat.version>
+		<log4j2.version>2.25.5</log4j2.version>
 	</properties>
 	<dependencies>
 		<dependency>
